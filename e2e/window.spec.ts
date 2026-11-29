@@ -222,7 +222,7 @@ test.describe('The window', () => {
     await openApp(page);
     await page.getByRole('button', { name: 'Play' }).click();
     const notice = page.locator('.status-bar .notice.error');
-    await expect(notice).toContainText(/its sound file \S+ is missing/);
+    await expect(notice).toContainText(/the sound file \S+ is missing/);
     await expect(notice).not.toContainText('/soundfonts/');
     await expect(notice).not.toContainText('404');
     expect(errors).toEqual([]);

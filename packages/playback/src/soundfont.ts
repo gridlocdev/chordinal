@@ -140,13 +140,13 @@ async function download(url: string, onProgress?: Progress): Promise<ArrayBuffer
   try {
     res = await fetch(url);
   } catch {
-    throw new Error(`its sound file ${file} couldn't be downloaded. Check the connection and try again`);
+    throw new Error(`the sound file ${file} couldn't be downloaded. Check the connection and try again`);
   }
   if (!res.ok || !res.body)
     throw new Error(
       res.status === 404
-        ? `its sound file ${file} is missing`
-        : `its sound file ${file} couldn't be downloaded (${res.status} ${res.statusText})`,
+        ? `the sound file ${file} is missing`
+        : `the sound file ${file} couldn't be downloaded (${res.status} ${res.statusText})`,
     );
   // content-length is the compressed size when the server compresses, so it's only a first guess
   const total = Number(res.headers.get('content-length')) || 0;
