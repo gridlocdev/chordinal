@@ -45,7 +45,9 @@ async function askBrowserName(title: string): Promise<string> {
     const name =
       (await askText('Save the project as', suggested, 'Save'))?.replace(/[\\/]/g, '-').trim() ?? '';
     if (!name || !(await projectFolders.exists(name))) return name;
-    if (await askYes(`A project named “${name}” is already saved in this browser. Replace it?`, 'Replace'))
+    if (
+      await askYes(`A project named “${name}” is already saved in this browser. Replace it?`, 'Replace', true)
+    )
       return name;
     suggested = name;
   }

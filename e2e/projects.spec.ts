@@ -208,6 +208,9 @@ test.describe('Projects', () => {
     // Cancel goes back to the name, and Escape there saves nothing: the first project is untouched
     await saveUnder('Night Drive');
     await expect(replaceAsk).toBeVisible();
+    // ⌘↩ never writes over a project: Replace waits for a click
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(replaceAsk).toBeVisible();
     await replaceAsk.getByRole('button', { name: 'Cancel' }).click();
     await expect(nameAsk.getByRole('textbox')).toHaveValue('Night Drive');
     await expect(nameAsk.getByRole('textbox')).toBeFocused();

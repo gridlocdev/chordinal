@@ -2,6 +2,7 @@
 // the button with the focus, which starts on the main answer.
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { asking, answer, OTHER } from '../ask.ts';
+import { SUBMIT_KEYS, pressPrimary } from '../submit-key.ts';
 
 export function Ask() {
   const a = asking.value;
@@ -22,6 +23,7 @@ export function Ask() {
         aria-label={a.text}
         onKeyDown={(e) => {
           e.stopPropagation();
+          if (pressPrimary(e)) return;
           if (e.key === 'Escape') answer(null);
           // Enter on a button presses that button (Tab or Shift+Tab may have moved to Don't Save or Cancel);
           // elsewhere, in the text field, it's the main answer
@@ -41,7 +43,13 @@ export function Ask() {
             </button>
           )}
           <button onClick={() => answer(null)}>Cancel</button>
-          <button ref={ok} class="primary" onClick={done}>
+          <button
+            ref={ok}
+            class="primary"
+            data-destructive={a.destructive || undefined}
+            title={a.destructive ? undefined : SUBMIT_KEYS}
+            onClick={done}
+          >
             {a.yes}
           </button>
         </div>

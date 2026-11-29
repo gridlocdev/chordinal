@@ -118,6 +118,43 @@ test.describe('Focus', () => {
     expect(errors).toEqual([]);
   });
 
+  test('⌘↩ presses a dialog’s main button from anywhere in it, as a click would; plain Enter keeps its own job', async ({
+    page,
+  }) => {
+    await openApp(page);
+    const header = page.locator('.track').nth(1);
+    const dialog = page.getByRole('dialog');
+    // from the text field
+    await header.locator('.name').dblclick();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type('Lead');
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(dialog).toBeHidden();
+    await expect(header.locator('.name')).toHaveText('Lead');
+    // from Cancel, where plain Enter would cancel
+    await header.locator('.name').dblclick();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.type('Bass');
+    await dialog.getByRole('button', { name: 'Cancel' }).focus();
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(dialog).toBeHidden();
+    await expect(header.locator('.name')).toHaveText('Bass');
+    // plain Enter on Cancel still cancels
+    await header.locator('.name').dblclick();
+    await page.keyboard.type('Pad');
+    await dialog.getByRole('button', { name: 'Cancel' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(header.locator('.name')).toHaveText('Bass');
+    // an empty name is turned down the same as on a click: the track keeps its name
+    await header.locator('.name').dblclick();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('ControlOrMeta+Enter');
+    await expect(dialog).toBeHidden();
+    await expect(header.locator('.name')).toHaveText('Bass');
+  });
+
   test('with reduced motion, nothing transitions, and a menu opened from the keyboard takes the focus and closes on Escape', async ({
     page,
   }) => {

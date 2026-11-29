@@ -7,6 +7,7 @@ import { restoreFocus } from '../focus.ts';
 import { catalog } from '../commands.ts';
 import { GROUPS, KEY_FINDER_IDLE_MS, compact, endedMode, findKey, holdKeys } from '../commands/index.ts';
 import type { Command } from '../commands/catalog.ts';
+import { SUBMIT_KEYS } from '../submit-key.ts';
 
 /** keys that aren't commands: what they do, and the keys */
 const OTHER_KEYS: [what: string, keys: string][] = [
@@ -16,6 +17,7 @@ const OTHER_KEYS: [what: string, keys: string][] = [
   ],
   ['An octave down or up while playing it', 'Z X'],
   ['Move through the command menu’s list', '↑ ↓ Tab'],
+  ['Press a dialog’s main button (Export, Done, Rename…) from anywhere in it', SUBMIT_KEYS],
 ];
 
 export function ShortcutsDialog() {

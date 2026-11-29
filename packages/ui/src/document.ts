@@ -126,7 +126,7 @@ function show(p: Project, name: string, clean = false): void {
 /** whether the unsaved changes, if any, may go: the app's question (Save, Don't Save or Cancel), or Discard or Cancel */
 export async function discardOk(): Promise<boolean> {
   if (!dirty.value) return true;
-  if (!place.askDiscard) return askYes(`Discard the changes to “${project.value.title}”?`, 'Discard');
+  if (!place.askDiscard) return askYes(`Discard the changes to “${project.value.title}”?`, 'Discard', true);
   const answer = await place.askDiscard(project.value.title);
   return answer === 'discard' || (answer === 'save' && (await save()));
 }
@@ -200,6 +200,7 @@ async function saveNow(): Promise<boolean> {
         !(await askYes(
           `${place.where(name)} changed on disk since it was opened. Replace it with this version?`,
           'Replace',
+          true,
         ))
       ) {
         session = step(session, { type: 'cancel' });

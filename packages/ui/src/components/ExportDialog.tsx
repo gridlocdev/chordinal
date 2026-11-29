@@ -7,6 +7,7 @@ import type { Loop, MeterChange } from '@chordinal/daw';
 import { project, selectedClip, picked } from '../store.ts';
 import { bounce, exportDialog, TAIL } from '../bounce.ts';
 import { selectionRange } from '../commands.ts';
+import { SUBMIT_KEYS, pressPrimary } from '../submit-key.ts';
 
 type Range = 'all' | 'loop' | 'selection';
 
@@ -61,6 +62,7 @@ export function ExportDialog() {
         role="dialog"
         aria-label="Export as audio"
         onKeyDown={(e) => {
+          if (pressPrimary(e)) return;
           if (e.key === 'Escape') close();
           if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) go();
         }}
@@ -141,7 +143,7 @@ export function ExportDialog() {
         </p>
         <div class="actions">
           <button onClick={close}>Cancel</button>
-          <button class="primary" ref={button} onClick={go}>
+          <button class="primary" ref={button} title={SUBMIT_KEYS} onClick={go}>
             Export
           </button>
         </div>

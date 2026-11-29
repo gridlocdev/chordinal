@@ -97,6 +97,7 @@ Plain keys (Space, `Q`, `R`, the arrows) wait while a text field has the focus, 
 | Play the selected track's instrument (click the piano roll first; while it has the focus, `B`, `C`, `M`, `Q` and `R` wait until you click the arrangement, or use the menus) | `A S D F G H J K L ; '` white keys, `W E T Y U O P` black keys |
 | An octave down or up, while playing it (the piano roll scrolls to keep those keys in view; the status bar shows the range) | `Z`, `X` |
 | Move through the command menu's list, run the command, close it | `↑` `↓` or `Tab` `Shift Tab`, `Return`, `Esc` |
+| Press a dialog's main button (**Export**, **Done**, the answer to a question) from anywhere in it; never one that discards or writes over something, such as **Discard** or **Replace** | `⌘↩` (`Ctrl+Enter` on Windows and Linux) |
 | Draw, move or resize a note without the grid | hold `Alt` once you've started dragging |
 | Copy a clip as you drag it | `Alt` drag |
 | Zoom with the scroll wheel | `Cmd` + scroll (`Ctrl` + scroll on Windows and Linux) |

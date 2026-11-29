@@ -7,6 +7,7 @@ import type { ConvertOptions, GridChoice } from '@chordinal/sketch';
 import { findClip } from '@chordinal/daw';
 import { project, notify } from '../store.ts';
 import { convertAgain, convertChoices, convertDialog, sourceOf } from '../recording.ts';
+import { SUBMIT_KEYS, pressPrimary } from '../submit-key.ts';
 
 const isGrid = (g: string): g is GridChoice => Object.hasOwn(GRIDS, g);
 
@@ -41,6 +42,7 @@ export function ConvertDialog() {
         role="dialog"
         aria-label="Convert audio again"
         onKeyDown={(e) => {
+          if (pressPrimary(e)) return;
           if (e.key === 'Escape' || (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement))) close();
         }}
       >
@@ -94,7 +96,7 @@ export function ConvertDialog() {
           replaces the clip’s notes; Undo takes it back.
         </p>
         <div class="actions">
-          <button class="primary" onClick={close}>
+          <button class="primary" title={SUBMIT_KEYS} onClick={close}>
             Done
           </button>
         </div>

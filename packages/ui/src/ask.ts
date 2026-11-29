@@ -15,6 +15,8 @@ export interface Question {
   value: string | null;
   yes: string;
   other?: string;
+  /** the main answer deletes, discards or writes over something: ⌘↩ never presses it */
+  destructive?: boolean;
   resolve: (v: Answer) => void;
 }
 
@@ -36,9 +38,9 @@ export const askText = (text: string, value = '', yes = 'OK'): Promise<string | 
     put({ text, value, yes, resolve: (v) => resolve(typeof v === 'symbol' ? null : v) });
   });
 
-export const askYes = (text: string, yes = 'OK'): Promise<boolean> =>
+export const askYes = (text: string, yes = 'OK', destructive = false): Promise<boolean> =>
   new Promise((resolve) => {
-    put({ text, value: null, yes, resolve: (v) => resolve(v !== null) });
+    put({ text, value: null, yes, destructive, resolve: (v) => resolve(v !== null) });
   });
 
 /**
