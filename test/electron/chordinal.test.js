@@ -203,6 +203,44 @@ test('a reload with unsaved changes asks through the headless gate, never a nati
     }
 });
 
+test('the window\'s own dialogs take the keyboard: ⌘↩ presses the main answer, Escape cancels, nothing native shows', { skip: !existsSync(path.join(ROOT, 'apps/web/dist/chordinal.js')) && 'run just build first', timeout: 60000 }, async ()=>
+{
+    await remove(DATA);
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'chordinal-'));
+    const marker = path.join(tmp, 'dialog-shown');
+    const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+    let run = null;
+    try
+    {
+        run = await launch(marker);
+        const { page } = run;
+        const name = page.getByRole('group', { name: 'Grand Piano track' }).locator('.name');
+        const dialog = page.getByRole('dialog', { name: 'Track name' });
+        // renaming a track asks in the window; ⌘↩ answers from the text field, the same as Rename
+        await name.dblclick();
+        await dialog.getByRole('textbox').waitFor();
+        await page.keyboard.press(`${mod}+A`);
+        await page.keyboard.type('Lead');
+        await page.keyboard.press(`${mod}+Enter`);
+        await dialog.waitFor({ state: 'hidden' });
+        await until('the track is renamed', async ()=> await page.textContent('.track[data-id] >> nth=1 >> .name') === 'Lead');
+        // Escape takes back what was typed
+        await page.getByRole('group', { name: 'Lead track' }).locator('.name').dblclick();
+        await dialog.getByRole('textbox').waitFor();
+        await page.keyboard.type('Pad');
+        await page.keyboard.press('Escape');
+        await dialog.waitFor({ state: 'hidden' });
+        assert.equal(await page.textContent('.track[data-id] >> nth=1 >> .name'), 'Lead');
+        assert.deepEqual(await run.app.evaluate(()=> globalThis.headlessPrompts), [], 'nothing went to a native dialog');
+        assert.equal(existsSync(marker), false, 'no native dialog was asked for');
+    }
+    finally
+    {
+        await stop(run);
+        await remove(tmp);
+    }
+});
+
 test('the track headers and the browser: a header\'s double-click, + Drums, the tabs, the edge and B', { skip: !existsSync(path.join(ROOT, 'apps/web/dist/chordinal.js')) && 'run just build first', timeout: 60000 }, async ()=>
 {
     await remove(DATA);
