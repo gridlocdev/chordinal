@@ -647,7 +647,7 @@ input[type='range']::-moz-range-thumb {
   right: 4px;
   bottom: 0;
   height: 2px;
-  border-radius: 2px;
+  border-radius: 0; /* square ends: a straight underline, not a rounded one */
   background: var(--accent);
 }
 .browser .sections {
