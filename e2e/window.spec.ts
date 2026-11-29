@@ -1,6 +1,6 @@
 // The window: the command menu, the Keyboard Shortcuts window, the theme, the status bar and wide parts scrolling
 // sideways (Chordinal PRD §5.4–§5.9),
-// and the browser's section dropdown (§7.3).
+// the browser's section dropdown (§7.3) and the dropdowns' own chevron.
 import {
   commandMenu,
   expect,
@@ -31,6 +31,36 @@ test.describe('The window', () => {
     await page.locator('.mixer').evaluate((e) => e.scrollTo({ left: e.scrollWidth }));
     await expect(page.locator('.strip.master')).toBeInViewport();
     expect(errors).toEqual([]);
+  });
+
+  test('every dropdown draws the app chevron with room for it on the right, in both themes', async ({
+    page,
+  }) => {
+    await openApp(page);
+    await page.getByRole('tab', { name: 'Mixer' }).click();
+    for (const theme of ['Dark', 'Light']) {
+      await runCommand(page, theme);
+      const selects = await page.locator('select:visible').evaluateAll((els) =>
+        els.map((el) => {
+          const cs = getComputedStyle(el);
+          // 'right 7px center': the chevron's gap from the right edge
+          const fromRight = parseFloat(/(\d+(?:\.\d+)?)px/.exec(cs.backgroundPosition)?.[1] ?? '0');
+          return {
+            appearance: cs.appearance,
+            image: cs.backgroundImage,
+            room: parseFloat(cs.paddingRight) - parseFloat(cs.backgroundSize) - fromRight,
+          };
+        }),
+      );
+      expect(selects.length).toBeGreaterThan(3);
+      for (const s of selects) {
+        expect(s.appearance).toBe('none');
+        expect(s.image).toContain('svg');
+        expect(s.room, 'padding-right leaves a gap between the text and the chevron').toBeGreaterThanOrEqual(
+          2,
+        );
+      }
+    }
   });
 
   test('⌘K runs a command and Escape closes it', async ({ page }) => {

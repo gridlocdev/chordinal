@@ -18,6 +18,7 @@
   --accent-soft: rgba(244, 183, 74, 0.14);
   --play: #4fd18b;
   --rec: #ff5c5c;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239b9ca6' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --select: #6fa8ff;
   /* the focus ring, the one way the app shows where the keys go (PRD §5.11) */
   --focus: #6fa8ff;
@@ -54,6 +55,7 @@
   --accent-soft: rgba(214, 138, 12, 0.13);
   --play: #1d9a5a;
   --rec: #e2474c;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f606a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --select: #2d6fdc;
   --focus: #2d6fdc;
   --lcd: #22232a;
@@ -170,7 +172,25 @@ input:not([type]) {
 input[type='number'] {
   width: 4.2em;
 }
-input[type='checkbox'] {
+/* dropdowns: the app's own chevron (Lucide chevron-down, coloured per theme by --chevron) with room on the right, so
+   text never runs under it; the native picker still opens on click and the keyboard */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 7px center;
+  background-size: 12px;
+  padding-right: 24px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+:is(select, input):disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+input[type='checkbox'],
+input[type='radio'] {
   accent-color: var(--accent);
 }
 /* Focus (PRD §5.11): never the browser's own outline. Buttons and fields show the ring while the keyboard is on them.
@@ -211,6 +231,13 @@ input[type='checkbox'] {
 ::-webkit-scrollbar-corner,
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+/* Firefox has no ::-webkit-scrollbar: a thin bar in the same colours */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--faint) transparent;
+  }
 }
 
 /* sliders: a thin track and a round cap */
@@ -1052,7 +1079,7 @@ input[type='range']::-moz-range-thumb {
   align-items: center;
 }
 .toolbar select {
-  padding: 2px 6px;
+  padding: 2px 22px 2px 6px;
   font-size: 12px;
 }
 .toolbar .swing input {
@@ -1568,7 +1595,9 @@ input[type='range']::-moz-range-thumb {
   width: 100%;
   min-width: 0;
   font-size: 11px;
-  padding: 0 2px;
+  padding: 0 18px 0 4px;
+  background-position: right 4px center;
+  background-size: 10px;
 }
 .strip .fx select.add {
   color: var(--muted);
