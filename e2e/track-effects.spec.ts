@@ -3,6 +3,7 @@
 import {
   expect,
   openApp,
+  playButton,
   runCommand,
   saveAs,
   storedProject,
@@ -10,6 +11,7 @@ import {
   trackHeader,
   watchErrors,
 } from './fixtures.ts';
+import type { Page } from '@playwright/test';
 
 interface SavedInsert {
   id: string;
@@ -19,6 +21,14 @@ interface SavedInsert {
 }
 
 /** the saved project's effects on a track */
+
+/** Play starts and ends on its own: the test server has no SoundFonts, so Play stops once the sound file is missing */
+async function playThrough(page: Page): Promise<void> {
+  await page.keyboard.press('Space');
+  await expect(page.getByText(/the sound file \S+ is missing/)).toBeVisible();
+  await expect(playButton(page)).toHaveAttribute('aria-pressed', 'false');
+}
+
 function savedInserts(text: string, track: string): SavedInsert[] | undefined {
   const file = JSON.parse(text) as { tracks: { name: string; inserts?: SavedInsert[] }[] };
   return file.tracks.find((t) => t.name === track)?.inserts;
@@ -59,9 +69,7 @@ test.describe('Track effects', () => {
     await expect(list.locator('.fx-row')).toHaveCount(2);
 
     // played with its effects, nothing goes wrong
-    await page.keyboard.press('Space');
-    await page.waitForTimeout(600);
-    await page.keyboard.press('Space');
+    await playThrough(page);
 
     await saveAs(page, 'With Effects');
     expect(savedInserts((await storedProject(page, 'With Effects')) ?? '', 'Grand Piano')).toEqual([
@@ -90,9 +98,7 @@ test.describe('Track effects', () => {
     const drums = page.getByRole('group', { name: 'Drums effects' });
     await expect(drums.locator('.fx-row')).toHaveCount(1);
 
-    await page.keyboard.press('Space');
-    await page.waitForTimeout(600);
-    await page.keyboard.press('Space');
+    await playThrough(page);
 
     await saveAs(page, 'Mastered');
     const text = (await storedProject(page, 'Mastered')) ?? '';
@@ -130,7 +136,6 @@ test.describe('Track effects', () => {
     if (!box) throw new Error('no piano roll');
     await page.mouse.click(box.x + 10, box.y + box.height / 2);
     await page.keyboard.down('KeyA');
-    await page.waitForTimeout(200);
     await page.keyboard.up('KeyA');
 
     // a setting's change glides, and doesn't build the reverb again
