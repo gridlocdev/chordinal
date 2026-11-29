@@ -58,7 +58,7 @@ async function launch(marker, ...handed)
         dialog.showSaveDialog = async ()=> { fs.writeFileSync(marker, ''); return { canceled: true }; };
         dialog.showOpenDialog = async ()=> { fs.writeFileSync(marker, ''); return { canceled: true, filePaths: [] }; };
     }, marker);
-    await page.waitForFunction(()=> document.querySelector('.lane'));
+    await page.waitForFunction(()=> document.querySelector('[aria-label$=" clips"]'));
     await until('the menu bar was built', ()=> app.evaluate(({ Menu })=> !!Menu.getApplicationMenu()?.getMenuItemById('saveAs')));
     const click = async (id)=>
     {
@@ -91,7 +91,7 @@ test('Chordinal starts on a new project, saves it to a chosen folder, asks befor
         run = await launch(marker);
         const { app, page, click } = run;
         assert.equal(await page.title(), 'Untitled — Chordinal');
-        assert.deepEqual(await page.$$eval('.track[data-id]', l => l.length), 2, 'a drum track and a Grand Piano track');
+        assert.deepEqual(await page.getByRole('group', { name: / track$/ }).count(), 2, 'a drum track and a Grand Piano track');
         assert.deepEqual(await app.evaluate(()=> globalThis.headlessPrompts), []);
 
         // §5.8: on macOS the browser runs to the top and its top row holds the traffic lights and the browser's toggle; the
@@ -103,8 +103,9 @@ test('Chordinal starts on a new project, saves it to a chosen folder, asks befor
         {
             const style = (el)=> el ? getComputedStyle(el) : null;
             const region = (el)=> style(el).getPropertyValue('-webkit-app-region') || style(el).getPropertyValue('app-region');
-            const bar = document.querySelector('.transport'), top = document.querySelector('.side-top');
-            const shown = [...document.querySelectorAll('.panel-toggle')].filter(b => b.getClientRects().length).map(b => b.closest('.side-top') ? 'browser' : 'transport');
+            const toggle = '[aria-label="Show or hide the browser"]';
+            const bar = document.querySelector('[role=group][aria-label=Transport]'), top = document.querySelector(`[aria-label="Side panel"] ${toggle}`)?.parentElement;
+            const shown = [...document.querySelectorAll(toggle)].filter(b => b.getClientRects().length).map(b => b.closest('[aria-label="Side panel"]') ? 'browser' : 'transport');
             return {
                 bar: { padding: style(bar).paddingLeft, region: region(bar), button: region(bar.querySelector('button')) },
                 top: top && style(top).display !== 'none' ? { padding: style(top).paddingLeft, region: region(top), y: top.getBoundingClientRect().top, height: top.getBoundingClientRect().height, button: region(top.querySelector('button')) } : null,
@@ -118,10 +119,10 @@ test('Chordinal starts on a new project, saves it to a chosen folder, asks befor
                 top: { padding: '84px', region: 'drag', y: 0, height: 52, button: 'no-drag' },
                 toggle: ['browser'],
             });
-            await page.click('.side-top .panel-toggle');
+            await page.getByRole('complementary', { name: 'Side panel' }).getByRole('button', { name: 'Show or hide the browser' }).click();
             await until('the browser hides', async ()=> (await chrome()).top === null);
             assert.deepEqual(await chrome(), { bar: { padding: '84px', region: 'drag', button: 'no-drag' }, top: null, toggle: ['transport'] });
-            await page.click('.transport .panel-toggle');
+            await page.getByRole('group', { name: 'Transport' }).getByRole('button', { name: 'Show or hide the browser' }).click();
             await until('the browser comes back', async ()=> (await chrome()).top !== null);
         }
         else
@@ -152,16 +153,14 @@ test('Chordinal starts on a new project, saves it to a chosen folder, asks befor
         await until('the title has a dot', async ()=> (await page.title()).startsWith('• '));
         const exited = new Promise(r => run.proc.once('exit', ()=> r(true)));
         await app.evaluate(({ BrowserWindow })=> BrowserWindow.getAllWindows()[0].close());
-        await page.waitForSelector('.dialog.ask');
-        assert.equal(await page.textContent('.dialog.ask p'), 'Save changes to “Night Drive”?');
-        await page.click('.dialog.ask button.other');
+        await page.getByRole('dialog', { name: 'Save changes to “Night Drive”?' }).getByRole('button', { name: 'Don’t Save' }).click();
         assert.equal(await Promise.race([exited, new Promise(r => setTimeout(()=> r(false), LIMIT_MS))]), true, 'the app quit');
         assert.equal(JSON.parse(await fs.readFile(path.join(folder, 'project.json'), 'utf8')).tracks.length, 3, 'the change was not saved');
 
         // §4.1: the next start reopens it
         run = await launch(marker);
         assert.equal(await run.page.title(), 'Night Drive — Chordinal');
-        assert.equal(await run.page.$$eval('.track[data-id]', l => l.length), 3);
+        assert.equal(await run.page.getByRole('group', { name: / track$/ }).count(), 3);
         await quit(run);
 
         // §4.2, §4.5: gone at the next start: a new project, and Open Recent greys it out
@@ -191,7 +190,7 @@ test('a reload with unsaved changes asks through the headless gate, never a nati
         await run.click('newTrack');
         await until('the title has a dot', async ()=> (await run.page.title()).startsWith('• '));
         await run.page.reload();
-        await run.page.waitForFunction(()=> document.querySelector('.lane'));
+        await run.page.waitForFunction(()=> document.querySelector('[aria-label$=" clips"]'));
         const prompts = await run.app.evaluate(()=> globalThis.headlessPrompts.map(p => p.what.message ?? p.kind));
         assert.deepEqual(prompts, ['Close without saving?']);
         assert.equal(existsSync(marker), false, 'no native dialog was asked for');
@@ -214,7 +213,7 @@ test('the window\'s own dialogs take the keyboard: ⌘↩ presses the main answe
     {
         run = await launch(marker);
         const { page } = run;
-        const name = page.getByRole('group', { name: 'Grand Piano track' }).locator('.name');
+        const name = page.getByRole('group', { name: 'Grand Piano track' }).getByTitle('Double-click to rename');
         const dialog = page.getByRole('dialog', { name: 'Track name' });
         // renaming a track asks in the window; ⌘↩ answers from the text field, the same as Rename
         await name.dblclick();
@@ -223,14 +222,14 @@ test('the window\'s own dialogs take the keyboard: ⌘↩ presses the main answe
         await page.keyboard.type('Lead');
         await page.keyboard.press(`${mod}+Enter`);
         await dialog.waitFor({ state: 'hidden' });
-        await until('the track is renamed', async ()=> await page.textContent('.track[data-id] >> nth=1 >> .name') === 'Lead');
+        await until('the track is renamed', async ()=> await page.getByTitle('Double-click to rename').nth(1).textContent() === 'Lead');
         // Escape takes back what was typed
-        await page.getByRole('group', { name: 'Lead track' }).locator('.name').dblclick();
+        await page.getByRole('group', { name: 'Lead track' }).getByTitle('Double-click to rename').dblclick();
         await dialog.getByRole('textbox').waitFor();
         await page.keyboard.type('Pad');
         await page.keyboard.press('Escape');
         await dialog.waitFor({ state: 'hidden' });
-        assert.equal(await page.textContent('.track[data-id] >> nth=1 >> .name'), 'Lead');
+        assert.equal(await page.getByTitle('Double-click to rename').nth(1).textContent(), 'Lead');
         assert.deepEqual(await run.app.evaluate(()=> globalThis.headlessPrompts), [], 'nothing went to a native dialog');
         assert.equal(existsSync(marker), false, 'no native dialog was asked for');
     }
@@ -253,75 +252,73 @@ test('the track headers and the browser: a header\'s double-click, + Drums, the 
         run = await launch(marker);
         const { page } = run;
         // §6.1: a header per track, in track order, with a volume knob
-        assert.deepEqual(await page.$$eval('.track[data-id] .head .name', l => l.map(x => x.textContent)), ['Drums', 'Grand Piano']);
-        assert.equal(await page.$$eval('.track[data-id] .head .knob', l => l.length), 2);
+        assert.deepEqual(await page.getByTitle('Double-click to rename').allTextContents(), ['Drums', 'Grand Piano']);
+        assert.equal(await page.getByRole('group', { name: / track$/ }).getByRole('slider', { name: / volume$/ }).count(), 2);
 
         // §6.2: double-clicking the drum track's header makes a pattern at the playhead and opens the step grid
-        await page.dblclick('.track[data-id] >> nth=0 >> .head .inst');
-        await until('the step grid is open', async ()=> await page.textContent('.editor .tabs button.on') === 'Step Grid');
+        await page.getByRole('group', { name: / track$/ }).first().getByTitle('Instrument').dblclick();
+        await until('the step grid is open', async ()=> await page.getByRole('tab', { selected: true }).textContent() === 'Step Grid');
 
         // §6.4: + Add Drums
-        await page.click('.add-track button:has-text("Drums")');
-        assert.equal(await page.$$eval('.track[data-id]', l => l.length), 3);
+        await page.getByRole('group', { name: 'Add tracks' }).getByRole('button', { name: /Drums/ }).click();
+        assert.equal(await page.getByRole('group', { name: / track$/ }).count(), 3);
 
         // §7.1: the tabs
-        await page.click('.side-panel .tabs button:text-is("Kits")');
-        assert.ok((await page.$$eval('.side-panel .browser .item', l => l.map(x => x.textContent))).some(n => n.startsWith('Standard')), 'the kits are listed');
-        await page.click('.side-panel .tabs button:text-is("Synths")');
-        assert.equal(await page.textContent('.side-panel .browser .group'), 'Bass', 'the synths are listed by group');
-        await page.click('.side-panel .tabs button:text-is("Instruments")');
-        assert.equal(await page.textContent('.side-panel .browser .group'), 'Piano');
+        await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Kits', exact: true }).click();
+        assert.ok(await page.getByRole('region', { name: 'Browser' }).getByText(/^Standard/).count() > 0, 'the kits are listed');
+        await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Synths', exact: true }).click();
+        assert.equal(await page.getByRole('region', { name: 'Browser' }).getByRole('heading').first().textContent(), 'Bass', 'the synths are listed by group');
+        await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Instruments', exact: true }).click();
+        assert.equal(await page.getByRole('region', { name: 'Browser' }).getByRole('heading').first().textContent(), 'Piano');
 
         // §5.2: the right edge drags, and B hides and shows the panel
-        const box = await page.locator('.side-panel .edge').boundingBox();
-        const before = (await page.locator('.side-panel').boundingBox()).width;
+        const box = await page.getByRole('complementary', { name: 'Side panel' }).getByTitle('Drag to resize').boundingBox();
+        const before = (await page.getByRole('complementary', { name: 'Side panel' }).boundingBox()).width;
         await page.mouse.move(box.x + 3, box.y + 200);
         await page.mouse.down();
         await page.mouse.move(box.x + 63, box.y + 200, { steps: 4 });
         await page.mouse.up();
-        assert.equal(Math.round((await page.locator('.side-panel').boundingBox()).width - before), 60);
-        await page.click('.arrange');
+        assert.equal(Math.round((await page.getByRole('complementary', { name: 'Side panel' }).boundingBox()).width - before), 60);
+        await page.getByRole('region', { name: 'Arrangement' }).click();
         await page.keyboard.press('b');
-        await until('the panel is hidden', async ()=> !await page.$('.side-panel'));
+        await until('the panel is hidden', async ()=> !await page.getByRole('complementary', { name: 'Side panel' }).count());
         await page.keyboard.press('b');
-        await until('the panel is back', async ()=> !!await page.$('.side-panel'));
+        await until('the panel is back', async ()=> !!await page.getByRole('complementary', { name: 'Side panel' }).count());
         // while the piano roll has the focus its letters play notes, so B doesn't hide the panel until the arrangement is clicked
-        await page.click('.editor .tabs button:has-text("Piano Roll")');
-        await page.waitForSelector('.roll');
-        await page.click('.roll', { position: { x: 5, y: 5 } });
+        await page.getByRole('tab', { name: 'Piano Roll' }).click();
+        await page.getByTestId('piano-roll').click({ position: { x: 5, y: 5 } });
         await page.keyboard.press('b');
         await new Promise(r => setTimeout(r, 300));
-        assert.ok(await page.$('.side-panel'), 'B played a note instead of hiding the panel');
-        await page.click('.arrange');
+        assert.ok(await page.getByRole('complementary', { name: 'Side panel' }).count(), 'B played a note instead of hiding the panel');
+        await page.getByRole('region', { name: 'Arrangement' }).click();
         await page.keyboard.press('b');
-        await until('the panel is hidden again', async ()=> !await page.$('.side-panel'));
+        await until('the panel is hidden again', async ()=> !await page.getByRole('complementary', { name: 'Side panel' }).count());
         await page.keyboard.press('b');
-        await until('the panel is back again', async ()=> !!await page.$('.side-panel'));
+        await until('the panel is back again', async ()=> !!await page.getByRole('complementary', { name: 'Side panel' }).count());
         // the command menu runs the same commands as the keys and the menu bar; Cmd+/ lists them
         await run.click('commandMenu');
-        await page.waitForSelector('.dialog.command-menu input:focus');
+        await page.getByRole('dialog', { name: 'Command menu' }).locator('input:focus').waitFor();
         await page.keyboard.type('sidebar');
         await page.keyboard.press('Enter');
-        await until('the command menu closed and hid the panel', async ()=> !await page.$('.dialog.command-menu') && !await page.$('.side-panel'));
+        await until('the command menu closed and hid the panel', async ()=> !await page.getByRole('dialog', { name: 'Command menu' }).count() && !await page.getByRole('complementary', { name: 'Side panel' }).count());
         await run.click('commandMenu');
-        await page.waitForSelector('.dialog.command-menu input:focus');
+        await page.getByRole('dialog', { name: 'Command menu' }).locator('input:focus').waitFor();
         await page.keyboard.press('Escape');
-        await until('Esc closed the command menu', async ()=> !await page.$('.dialog.command-menu'));
-        assert.ok(!await page.$('.side-panel'), 'Esc ran nothing');
+        await until('Esc closed the command menu', async ()=> !await page.getByRole('dialog', { name: 'Command menu' }).count());
+        assert.ok(!await page.getByRole('complementary', { name: 'Side panel' }).count(), 'Esc ran nothing');
         await run.click('shortcuts');
-        await page.waitForSelector('.dialog.shortcuts');
-        assert.match(await page.textContent('.dialog.shortcuts'), /Duplicate/);
-        await page.click('.dialog.shortcuts button:has-text("Done")');
-        await until('the shortcuts closed', async ()=> !await page.$('.dialog.shortcuts'));
+        const shortcuts = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+        assert.match(await shortcuts.textContent(), /Duplicate/);
+        await shortcuts.getByRole('button', { name: 'Done' }).click();
+        await until('the shortcuts closed', async ()=> !await shortcuts.count());
         await run.click('browser');
-        await until('the panel is back after the shortcuts', async ()=> !!await page.$('.side-panel'));
+        await until('the panel is back after the shortcuts', async ()=> !!await page.getByRole('complementary', { name: 'Side panel' }).count());
         // §9.3: recording is Chordinal's: Record Melody on a track (not clicked: a headless run never opens the microphone)
         const menuItem = (id)=> run.app.evaluate(({ Menu }, id)=> { const m = Menu.getApplicationMenu().getMenuItemById(id); return m && { enabled: m.enabled }; }, id);
         assert.deepEqual(await menuItem('recordMelody'), { enabled: true });
         assert.equal(await menuItem('recordChord'), null, 'there is no Record a Chord');
         await run.app.evaluate(({ BrowserWindow })=> BrowserWindow.getAllWindows()[0].webContents.send('doc:closing'));
-        await page.waitForSelector('.dialog.ask');
-        await page.click('.dialog.ask button.other');
+        await page.getByRole('dialog').getByRole('button', { name: 'Don’t Save' }).click();
         await until('the app quit', ()=> run.proc.exitCode !== null);
         assert.equal(existsSync(marker), false, 'no native dialog was asked for');
     }
@@ -373,7 +370,7 @@ test('a MIDI file handed over at start-up or while it runs (the Finder\'s Open W
         // macOS's open-file while it runs
         await run.app.evaluate(({ app }, file)=> app.emit('open-file', { preventDefault() {} }, file), second);
         // the first import is unsaved, so it asks in the window first (§9.2)
-        await run.page.click('.dialog.ask button.other');
+        await run.page.getByRole('dialog').getByRole('button', { name: 'Don’t Save' }).click();
         await until('the second one opened', async ()=> (await run.page.title()).includes('Later'));
         assert.equal(existsSync(marker), false, 'no native dialog was asked for');
     }

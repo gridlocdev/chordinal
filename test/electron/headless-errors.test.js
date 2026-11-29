@@ -15,7 +15,7 @@ import { stop } from './stop.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const LIMIT_MS = 15000;
 const APPS = [
-    { id: 'chordinal', entry: 'apps/desktop/dist/chordinal.js', ready: '.lane' },
+    { id: 'chordinal', entry: 'apps/desktop/dist/chordinal.js', ready: '[aria-label$=" clips"]' },
 ];
 const PROFILE = path.join(os.tmpdir(), `chordinal-test-${process.pid}`);
 const built = existsSync(path.join(ROOT, 'apps/web/dist/chordinal.js'));

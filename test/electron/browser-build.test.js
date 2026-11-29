@@ -45,7 +45,7 @@ test('the browser build starts with no desktop app, and keeps a setting across a
         const page = await app.firstWindow();
         const errors = [];
         page.on('pageerror', e => errors.push(String(e)));
-        await page.waitForSelector('.lane');
+        await page.waitForSelector('[aria-label$=" clips"]');
         assert.equal(await page.evaluate(()=> 'chordinalNative' in window), false, 'a plain page, with no desktop bridge');
 
         const mixer = 'button[role=tab]:text-is("Mixer")';
@@ -54,7 +54,7 @@ test('the browser build starts with no desktop app, and keeps a setting across a
         await page.waitForFunction(()=> localStorage.getItem('chordinal.settings')?.includes('"editorTab":"mixer"'));
 
         await page.reload();
-        await page.waitForSelector('.lane');
+        await page.waitForSelector('[aria-label$=" clips"]');
         await page.waitForSelector(`${mixer}[aria-selected=true]`);
         assert.deepEqual(errors, []);
     }

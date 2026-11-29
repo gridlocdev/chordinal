@@ -27,7 +27,7 @@ export function SidePanel() {
     addEventListener('pointercancel', up);
   };
   return (
-    <div class="side-panel">
+    <div class="side-panel" role="complementary" aria-label="Side panel">
       <div class="side-top">
         <BrowserToggle />
       </div>
