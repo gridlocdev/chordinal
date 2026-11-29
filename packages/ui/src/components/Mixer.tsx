@@ -65,6 +65,8 @@ function FxRow({ trackId, fx, index }: FxRowProps) {
   return (
     <div
       class={`fx-row ${off ? 'off' : ''}`}
+      role="group"
+      aria-label={fxName(fx.type)}
       onContextMenu={(e) => {
         e.preventDefault();
         fxMenu(trackId, index);
@@ -186,7 +188,7 @@ export function Mixer() {
       </div>
     );
   return (
-    <div class="mixer">
+    <div class="mixer" role="region" aria-label="Mixer">
       {list.map((t, i) => {
         const m = t.mixer;
         return (
@@ -265,7 +267,7 @@ export function Mixer() {
         );
       })}
       <EffectPanel />
-      <div class="strip master">
+      <div class="strip master" role="group" aria-label="Master">
         <span class="name">Master</span>
         <span class="inst">&nbsp;</span>
         <EffectList track={masterHolder(project.value.masterInserts)} />

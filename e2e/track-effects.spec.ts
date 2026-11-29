@@ -59,14 +59,14 @@ test.describe('Track effects', () => {
       .getByRole('slider', { name: 'Reverb Mix' })
       .fill('500');
     await list.getByRole('button', { name: 'Bypass Reverb' }).click();
-    await expect(list.locator('.fx-row.off')).toHaveCount(1);
+    await expect(list.getByRole('button', { name: /^Bypass /, pressed: true })).toHaveCount(1);
     await add.selectOption('gain');
     await list.getByRole('button', { name: 'Remove Gain' }).click();
-    await expect(list.locator('.fx-row')).toHaveCount(2);
+    await expect(list.getByRole('group')).toHaveCount(2);
     await page.keyboard.press('ControlOrMeta+KeyZ'); // the Gain comes back
-    await expect(list.locator('.fx-row')).toHaveCount(3);
+    await expect(list.getByRole('group')).toHaveCount(3);
     await page.keyboard.press('ControlOrMeta+KeyZ'); // and goes, as it was never added
-    await expect(list.locator('.fx-row')).toHaveCount(2);
+    await expect(list.getByRole('group')).toHaveCount(2);
 
     // played with its effects, nothing goes wrong
     await playThrough(page);
@@ -90,13 +90,16 @@ test.describe('Track effects', () => {
     await expect(page.getByRole('region', { name: 'Limiter on Master' })).toBeVisible();
 
     // the browser's Effects tab: drag one onto the master, ahead of the Limiter, and double-click one for the selected track (Drums)
-    await page.locator('.browser').getByRole('button', { name: 'Effects', exact: true }).click();
-    const effects = page.locator('.browser .item');
-    await effects.getByText('EQ', { exact: true }).dragTo(master.locator('.fx-row').first());
-    await expect(master.locator('.fx-row')).toHaveCount(2);
+    await page
+      .getByRole('region', { name: 'Browser' })
+      .getByRole('button', { name: 'Effects', exact: true })
+      .click();
+    const effects = page.getByRole('region', { name: 'Browser' });
+    await effects.getByText('EQ', { exact: true }).dragTo(master.getByRole('group').first());
+    await expect(master.getByRole('group')).toHaveCount(2);
     await effects.getByText('Compressor', { exact: true }).dblclick();
     const drums = page.getByRole('group', { name: 'Drums effects' });
-    await expect(drums.locator('.fx-row')).toHaveCount(1);
+    await expect(drums.getByRole('group')).toHaveCount(1);
 
     await playThrough(page);
 

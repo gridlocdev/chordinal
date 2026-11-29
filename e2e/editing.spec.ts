@@ -167,7 +167,9 @@ test.describe('Editing', () => {
     for (const code of ['KeyM', 'KeyB', 'KeyZ', 'Quote']) await page.keyboard.press(code);
     expect(await page.evaluate(() => (window as unknown as { unhandled: string[] }).unhandled)).toEqual([]);
     await expect(page.getByRole('combobox', { name: 'Grand Piano automation' })).toHaveCount(0);
-    await expect(trackHeader(page, 'Grand Piano').locator('.mute.on')).toHaveCount(0);
+    await expect(
+      trackHeader(page, 'Grand Piano').getByRole('button', { name: 'Mute', pressed: true }),
+    ).toHaveCount(0);
 
     // a click on a track's header gives the keys back to the shortcuts: A shows its automation
     await trackHeader(page, 'Grand Piano').click();

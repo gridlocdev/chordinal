@@ -61,6 +61,8 @@ export function EffectList({ track }: { track: Holder }) {
         return (
           <div
             key={x.id}
+            role="group"
+            aria-label={name}
             class={`fx-row effect ${off ? 'off' : ''} ${open?.track === track.id && open.id === x.id ? 'open' : ''}`}
             draggable
             onDragStart={(e) => {

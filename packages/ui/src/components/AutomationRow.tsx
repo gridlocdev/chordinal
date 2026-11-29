@@ -356,6 +356,8 @@ function LaneRow({ track, beats, ppb, lane }: AutomationRowProps & { lane: LaneI
       </div>
       <div
         class="lane"
+        role="group"
+        aria-label={`${track.name} automation lane`}
         style={{ width: px(beats * ppb) }}
         onPointerDown={down}
         onPointerMove={hover}

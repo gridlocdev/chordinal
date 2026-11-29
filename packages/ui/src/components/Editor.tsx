@@ -33,7 +33,7 @@ function tabKey(e: KeyboardEvent, tab: EditorTab) {
 export function Editor() {
   const tab = settings.value.editorTab;
   return (
-    <div class="editor">
+    <div class="editor" role="region" aria-label="Editor">
       <div class="bar">
         <div class="tabs seg" role="tablist">
           {TABS.map(([id, label]) => (

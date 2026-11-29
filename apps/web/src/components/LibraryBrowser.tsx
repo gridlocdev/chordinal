@@ -80,7 +80,9 @@ function Synths() {
     <SectionList sections={[...SYNTH_GROUPS]}>
       {groups.map(([group, list]) => (
         <>
-          <div class="group">{group}</div>
+          <div class="group" role="heading" aria-level={3}>
+            {group}
+          </div>
           {list.map((s) => (
             <Synth s={s} />
           ))}
@@ -146,7 +148,13 @@ function SectionList({ sections, children }: SectionListProps) {
           </select>
         </div>
       )}
-      <div class="list" ref={list} onScroll={(e) => setAt(sectionAtTop(e.currentTarget))}>
+      <div
+        class="list"
+        role="group"
+        aria-label="Browser list"
+        ref={list}
+        onScroll={(e) => setAt(sectionAtTop(e.currentTarget))}
+      >
         {children}
       </div>
     </>
@@ -168,7 +176,11 @@ function Presets({ kit }: PresetsProps) {
       <SectionList sections={kit ? [] : groups.map(([group]) => group)}>
         {groups.map(([group, list]) => (
           <>
-            {!kit && <div class="group">{group}</div>}
+            {!kit && (
+              <div class="group" role="heading" aria-level={3}>
+                {group}
+              </div>
+            )}
             {list.map((p) => (
               <Preset p={p} />
             ))}
@@ -196,7 +208,9 @@ function Effects() {
       <SectionList sections={EFFECT_GROUPS.map(([g]) => g)}>
         {EFFECT_GROUPS.map(([group, types]) => (
           <>
-            <div class="group">{group}</div>
+            <div class="group" role="heading" aria-level={3}>
+              {group}
+            </div>
             {types.map((type) => {
               const spec = effectSpec(type);
               return (
@@ -249,13 +263,17 @@ function Projects() {
   );
   return (
     <SectionList sections={['Recent', 'Documents/Chordinal']}>
-      <div class="group">Recent</div>
+      <div class="group" role="heading" aria-level={3}>
+        Recent
+      </div>
       {recent.value.length ? (
         recent.value.map((p) => item(p, !p.exists))
       ) : (
         <div class="empty">Projects you open or save show here.</div>
       )}
-      <div class="group">Documents/Chordinal</div>
+      <div class="group" role="heading" aria-level={3}>
+        Documents/Chordinal
+      </div>
       {library.length ? library.map((p) => item(p)) : <div class="empty">No projects saved there yet.</div>}
     </SectionList>
   );
@@ -322,7 +340,7 @@ export function LibraryBrowser() {
     ? settings.value.browserTab
     : 'instruments';
   return (
-    <div class="browser">
+    <div class="browser" role="region" aria-label="Browser">
       <div class="tabs">
         {TABS.map(([id, label]) => (
           <button class={tab === id ? 'on' : ''} onClick={() => setSettings({ browserTab: id })}>

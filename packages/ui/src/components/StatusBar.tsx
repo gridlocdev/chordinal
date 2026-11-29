@@ -26,7 +26,7 @@ export function StatusBar() {
         )}
       </div>
       <div class="facts">
-        <span class={`keys ${playing ? '' : 'idle'}`} title={KEYS_TIP}>
+        <span class={`keys ${playing ? '' : 'idle'}`} aria-disabled={!playing || undefined} title={KEYS_TIP}>
           Keys {noteName(lo)}–{noteName(hi)}
           {liveName.value && ` · ${liveName.value}`}
         </span>

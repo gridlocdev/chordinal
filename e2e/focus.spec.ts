@@ -4,7 +4,8 @@ import type { Page } from '@playwright/test';
 import { expect, openApp, runCommand, test, watchErrors } from './fixtures.ts';
 
 /** the selected track's header, by the app's state: its row has the class `on` */
-const selectedHeader = (page: Page) => page.locator('.track.on .head');
+const selectedHeader = (page: Page) =>
+  page.getByRole('group', { name: / track$/ }).and(page.locator('[aria-current="true"]'));
 
 /** how the element with the keyboard focus is drawn: its outline, and the focus colour from the theme */
 const focusRing = (page: Page) =>
@@ -64,11 +65,11 @@ test.describe('Focus', () => {
     await openApp(page);
     await runCommand(page, 'New Track');
     await runCommand(page, 'New Track');
-    const headers = page.locator('.track .head');
+    const headers = page.getByRole('group', { name: / track$/ });
     await headers.first().click();
     await expect(headers.first()).toBeFocused();
     await page.keyboard.press('Alt+ArrowDown');
-    await expect(page.locator('.track').nth(1)).toHaveClass(/\bon\b/);
+    await expect(page.getByRole('group', { name: / track$/ }).nth(1)).toHaveAttribute('aria-current', 'true');
     await expect(headers.nth(1)).toBeFocused();
     await expect(headers.nth(1)).toHaveCSS('outline-style', 'solid');
     await expect(headers.first()).toHaveCSS('outline-style', 'none');
@@ -78,7 +79,10 @@ test.describe('Focus', () => {
     await expect(page.getByTestId('piano-roll')).toHaveCSS('outline-style', 'solid');
     await expect(headers.nth(1), 'one ring at a time').toHaveCSS('outline-style', 'none');
     await page.keyboard.press('Alt+ArrowUp');
-    await expect(page.locator('.track').first()).toHaveClass(/\bon\b/);
+    await expect(page.getByRole('group', { name: / track$/ }).first()).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
     await expect(headers.first()).toBeFocused();
     await expect(page.getByTestId('piano-roll')).toHaveCSS('outline-style', 'none');
     expect(errors).toEqual([]);
@@ -90,8 +94,8 @@ test.describe('Focus', () => {
     const errors = watchErrors(page);
     await openApp(page);
     for (let i = 0; i < 3; i++) await runCommand(page, 'New Track');
-    const count = await page.locator('.track').count();
-    const second = page.locator('.track .head').nth(1);
+    const count = await page.getByRole('group', { name: / track$/ }).count();
+    const second = page.getByRole('group', { name: / track$/ }).nth(1);
     await second.click();
     for (const keys of ['ControlOrMeta+KeyK', 'ControlOrMeta+Slash']) {
       await page.keyboard.press(keys);
@@ -101,7 +105,7 @@ test.describe('Focus', () => {
       await expect(second, `after ${keys} closes`).toBeFocused();
     }
     // a dialog that doesn't hand the focus back itself: renaming the track
-    await second.locator('.name').dblclick();
+    await second.getByTitle('Double-click to rename').dblclick();
     await expect(page.getByRole('dialog')).toBeVisible();
     // Escape pressed as soon as the dialog shows is the dialog's: it takes the focus before it's painted
     await page.keyboard.press('Escape');
@@ -109,11 +113,11 @@ test.describe('Focus', () => {
     await expect(second, 'after the rename dialog closes').toBeFocused();
     // a command run from ⌘K moves the focus with the selection
     await runCommand(page, 'Next Track');
-    await expect(page.locator('.track').nth(2)).toHaveClass(/\bon\b/);
+    await expect(page.getByRole('group', { name: / track$/ }).nth(2)).toHaveAttribute('aria-current', 'true');
     await expect(selectedHeader(page), 'the focus follows the selection').toBeFocused();
     // undo takes away the selected track: the focus lands on the track the state selects next, never the page
     await page.keyboard.press('ControlOrMeta+KeyZ');
-    await expect(page.locator('.track')).toHaveCount(count - 1);
+    await expect(page.getByRole('group', { name: / track$/ })).toHaveCount(count - 1);
     await expect(selectedHeader(page)).toBeFocused();
     expect(errors).toEqual([]);
   });
@@ -122,37 +126,37 @@ test.describe('Focus', () => {
     page,
   }) => {
     await openApp(page);
-    const header = page.locator('.track').nth(1);
+    const header = page.getByRole('group', { name: / track$/ }).nth(1);
     const dialog = page.getByRole('dialog');
     // from the text field
-    await header.locator('.name').dblclick();
+    await header.getByTitle('Double-click to rename').dblclick();
     await page.keyboard.press('ControlOrMeta+A');
     await page.keyboard.type('Lead');
     await page.keyboard.press('ControlOrMeta+Enter');
     await expect(dialog).toBeHidden();
-    await expect(header.locator('.name')).toHaveText('Lead');
+    await expect(header.getByTitle('Double-click to rename')).toHaveText('Lead');
     // from Cancel, where plain Enter would cancel
-    await header.locator('.name').dblclick();
+    await header.getByTitle('Double-click to rename').dblclick();
     await page.keyboard.press('ControlOrMeta+A');
     await page.keyboard.type('Bass');
     await dialog.getByRole('button', { name: 'Cancel' }).focus();
     await page.keyboard.press('ControlOrMeta+Enter');
     await expect(dialog).toBeHidden();
-    await expect(header.locator('.name')).toHaveText('Bass');
+    await expect(header.getByTitle('Double-click to rename')).toHaveText('Bass');
     // plain Enter on Cancel still cancels
-    await header.locator('.name').dblclick();
+    await header.getByTitle('Double-click to rename').dblclick();
     await page.keyboard.type('Pad');
     await dialog.getByRole('button', { name: 'Cancel' }).focus();
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
-    await expect(header.locator('.name')).toHaveText('Bass');
+    await expect(header.getByTitle('Double-click to rename')).toHaveText('Bass');
     // an empty name is turned down the same as on a click: the track keeps its name
-    await header.locator('.name').dblclick();
+    await header.getByTitle('Double-click to rename').dblclick();
     await page.keyboard.press('ControlOrMeta+A');
     await page.keyboard.press('Backspace');
     await page.keyboard.press('ControlOrMeta+Enter');
     await expect(dialog).toBeHidden();
-    await expect(header.locator('.name')).toHaveText('Bass');
+    await expect(header.getByTitle('Double-click to rename')).toHaveText('Bass');
   });
 
   test('with reduced motion, nothing transitions, and a menu opened from the keyboard takes the focus and closes on Escape', async ({
@@ -168,7 +172,7 @@ test.describe('Focus', () => {
     await page.keyboard.press('ControlOrMeta+KeyK');
     const menu = page.getByRole('dialog');
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole('combobox').or(menu.locator('input')).first()).toBeFocused();
+    await expect(menu.getByRole('combobox')).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await expect(selectedHeader(page), 'Escape closed the menu, and the focus went back').toBeFocused();

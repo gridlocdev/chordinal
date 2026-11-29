@@ -260,14 +260,14 @@ test.describe('The sampler', () => {
     await openApp(page);
     await trackHeader(page, 'Grand Piano').click();
     await page.keyboard.press('ControlOrMeta+4');
-    const editor = page.locator('.editor');
+    const editor = page.getByRole('region', { name: 'Editor' });
     await editor.getByLabel('Load a Sample…').setInputFiles({
       name: 'tone.wav',
       mimeType: 'audio/wav',
       buffer: wav(440, 1),
     });
     await expect(page.getByText('Grand Piano plays tone.wav, root key A4')).toBeVisible();
-    await expect(trackHeader(page, 'Grand Piano').locator('.inst')).toHaveText('tone');
+    await expect(trackHeader(page, 'Grand Piano').getByTitle('Instrument')).toHaveText('tone');
     await expect(editor.getByRole('slider', { name: 'Sample Root key' })).toHaveAttribute(
       'aria-valuetext',
       'A4',
@@ -306,11 +306,11 @@ test.describe('The sampler', () => {
     await expect.poll(async () => (await storedSettings(page)).project).toBe('Sampled');
     await openApp(page);
     await expect(page).toHaveTitle('Sampled — Chordinal');
-    await expect(trackHeader(page, 'Grand Piano').locator('.inst')).toHaveText('tone');
+    await expect(trackHeader(page, 'Grand Piano').getByTitle('Instrument')).toHaveText('tone');
     await trackHeader(page, 'Grand Piano').click();
     await page.keyboard.press('ControlOrMeta+4');
     await expect(editor.getByRole('region', { name: 'Grand Piano sampler' })).toBeVisible();
-    await expect(editor.locator('.sample-file')).toHaveText('tone.wav');
+    await expect(editor.getByTitle("In the project's samples folder")).toHaveText('tone.wav');
     await expect(editor.getByRole('combobox', { name: 'Sample Mode' })).toHaveValue('loop');
     expect(errors).toEqual([]);
   });
@@ -321,7 +321,7 @@ test.describe('The sampler', () => {
     await trackHeader(page, 'Grand Piano').click();
     await page.keyboard.press('ControlOrMeta+4');
     await page
-      .locator('.editor')
+      .getByRole('region', { name: 'Editor' })
       .getByLabel('Load a Sample…')
       .setInputFiles({
         name: 'long.wav',
@@ -331,7 +331,7 @@ test.describe('The sampler', () => {
     await expect(page.getByRole('status')).toHaveText(
       'long.wav: over 16 MB, more than the browser keeps; the desktop app takes it×',
     );
-    await expect(trackHeader(page, 'Grand Piano').locator('.inst')).toHaveText('Grand Piano');
+    await expect(trackHeader(page, 'Grand Piano').getByTitle('Instrument')).toHaveText('Grand Piano');
     expect(errors).toEqual([]);
   });
 
@@ -446,8 +446,15 @@ test.describe('The sampler', () => {
       36: { name: 'boom', file: 'boom.wav' },
     });
     // a kit from the Kits tab keeps the row's sample
-    await page.locator('.browser').getByRole('button', { name: 'Kits', exact: true }).click();
-    await page.locator('.browser .item').nth(1).dblclick();
+    await page
+      .getByRole('region', { name: 'Browser' })
+      .getByRole('button', { name: 'Kits', exact: true })
+      .click();
+    await page
+      .getByRole('region', { name: 'Browser' })
+      .getByText(/^Standard/)
+      .nth(1)
+      .dblclick();
     await page.evaluate(() => (window as unknown as { notices: string[] }).notices.splice(0));
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect

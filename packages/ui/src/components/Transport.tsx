@@ -139,7 +139,7 @@ export function Transport({ onNew, newLabel = 'New' }: TransportProps) {
     sig = sigNow.value,
     marker = markerNow.value;
   return (
-    <div class="transport">
+    <div class="transport" role="group" aria-label="Transport">
       <div class="side">
         <BrowserToggle />
         <div class="doc">

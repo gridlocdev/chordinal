@@ -129,7 +129,7 @@ async function runRandomCommand(page: Page, random: Random): Promise<string> {
 
 /** the controls a person could click now: in the open dialog if there is one, else anywhere */
 async function visibleControls(page: Page): Promise<Locator[]> {
-  const dialogs = page.locator('[role=dialog]');
+  const dialogs = page.getByRole('dialog');
   const scope = (await dialogs.count()) > 0 ? dialogs.last() : page.locator('body');
   const found: Locator[] = [];
   for (const role of ['button', 'tab', 'checkbox', 'combobox', 'slider', 'spinbutton', 'textbox'] as const) {
@@ -154,7 +154,7 @@ async function clickRandomControl(page: Page, random: Random): Promise<string> {
   });
   if (what.startsWith('select')) {
     const values = await control
-      .locator('option')
+      .getByRole('option')
       .evaluateAll((options) =>
         options.map((option) => (option instanceof HTMLOptionElement ? option.value : '')),
       );
@@ -221,7 +221,7 @@ async function focusOutsideDialog(page: Page): Promise<string | null> {
 
 /** After a run: Escape closes every dialog, and the app reloads and draws a project. */
 async function checkSettled(page: Page): Promise<void> {
-  const dialogs = page.locator('[role=dialog], [role=alertdialog]');
+  const dialogs = page.getByRole('dialog').or(page.getByRole('alertdialog'));
   for (let i = 0; i < 6 && (await dialogs.count()) > 0; i++) await page.keyboard.press('Escape');
   await expect(dialogs, 'Escape closes every dialog').toHaveCount(0);
   await openApp(page);

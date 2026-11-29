@@ -38,7 +38,7 @@ test.describe('Automation', () => {
     await page.keyboard.press('a');
     const picker = page.getByRole('combobox', { name: 'Grand Piano automation' });
     await expect(picker).toHaveValue('volume');
-    const lane = page.locator('.auto-row .lane').first();
+    const lane = page.getByRole('group', { name: / automation lane$/ }).first();
     const box = await lane.boundingBox();
     if (!box) throw new Error('no lane');
     // high near the start, low a few bars on, then one more that undo takes away
@@ -64,7 +64,7 @@ test.describe('Automation', () => {
     await openApp(page);
     await trackHeader(page, 'Grand Piano').click();
     await page.keyboard.press('a');
-    const lane = page.locator('.auto-row .lane').first();
+    const lane = page.getByRole('group', { name: / automation lane$/ }).first();
     const box = await lane.boundingBox();
     if (!box) throw new Error('no lane');
     const far = Math.min(box.width - 20, 400);
@@ -111,7 +111,7 @@ test.describe('Automation', () => {
     const picker = page.getByRole('combobox', { name: 'Grand Piano automation' });
     await picker.selectOption({ label: 'Filter Cutoff' });
     await expect(picker).toHaveValue('fx1.cutoff');
-    const lane = page.locator('.auto-row .lane').first();
+    const lane = page.getByRole('group', { name: / automation lane$/ }).first();
     await lane.click({ position: { x: 20, y: 8 } });
 
     await saveAs(page, 'Sweep');

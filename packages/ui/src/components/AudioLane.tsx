@@ -282,6 +282,8 @@ export function AudioLane({ track, beats, ppb }: AudioLaneProps) {
   return (
     <div
       class={`lane audio ${dropping ? 'drop' : ''}`}
+      role="group"
+      aria-label={`${track.name} audio clips`}
       style={{ width: px(beats * ppb) }}
       onPointerDown={down}
       onPointerMove={hover}

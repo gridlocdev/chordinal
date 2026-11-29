@@ -110,7 +110,7 @@ test.describe('Drums and patterns', () => {
     const first = (await names.getByRole('listitem').first().textContent()) ?? '';
     expect(first).not.toBe('');
 
-    const lane = page.locator('.track', { has: trackHeader(page, 'Drums') }).locator('.lane');
+    const lane = page.getByRole('group', { name: 'Drums clips' });
     const box = await lane.boundingBox();
     if (!box) throw new Error('the drum lane has no size');
     expect(box.height).toBeGreaterThan(58 + 14 * 4);
@@ -311,9 +311,9 @@ test.describe('Drums and patterns', () => {
     await openApp(page);
     await trackHeader(page, 'Drums').click();
     await page.getByRole('tab', { name: 'Step Grid' }).click();
-    await expect(page.locator('.editor .hint')).toHaveText(
-      'Click one of the track’s clips in the arrangement to edit its steps.',
-    );
+    await expect(
+      page.getByRole('region', { name: 'Editor' }).getByText(/^Click one of the track/),
+    ).toHaveText('Click one of the track’s clips in the arrangement to edit its steps.');
     expect(errors).toEqual([]);
   });
 });

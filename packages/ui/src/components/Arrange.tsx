@@ -56,6 +56,8 @@ function AddTrack({ actions }: { actions: ArrangeActions }) {
   return (
     <div
       class={`add-track ${drop ? 'drop' : ''}`}
+      role="group"
+      aria-label="Add tracks"
       onDragOver={(e) => {
         if (carries(e, PRESET) || carries(e, TRACK) || carries(e, 'Files')) {
           e.preventDefault();
@@ -144,6 +146,8 @@ export function Arrange({ actions }: ArrangeProps) {
     // its letters run their shortcuts again (R records, A shows automation)
     <div
       class="arrange"
+      role="region"
+      aria-label="Arrangement"
       data-focus-part="arrange"
       data-focused={focus.value === 'arrange' || undefined}
       onPointerDownCapture={() => (focus.value = 'arrange')}

@@ -51,10 +51,10 @@ test.describe('Projects', () => {
     const errors = watchErrors(page);
     await openApp(page);
     await trackHeader(page, 'Grand Piano').click();
-    const browser = page.locator('.browser');
+    const browser = page.getByRole('region', { name: 'Browser' });
     await browser.getByRole('button', { name: 'Synths', exact: true }).click();
-    await browser.locator('.item', { hasText: 'Warm Pad' }).dblclick();
-    await expect(trackHeader(page, 'Grand Piano').locator('.inst')).toHaveText('Warm Pad');
+    await browser.getByText('Warm Pad', { exact: true }).dblclick();
+    await expect(trackHeader(page, 'Grand Piano').getByTitle('Instrument')).toHaveText('Warm Pad');
 
     await saveAs(page, 'Pads');
     // PRD §13: the synth is saved on the track's instrument, beside the General MIDI program it falls back to
@@ -69,12 +69,19 @@ test.describe('Projects', () => {
 
     await openApp(page);
     await expect(page).toHaveTitle('Pads — Chordinal');
-    await expect(trackHeader(page, 'Grand Piano').locator('.inst')).toHaveText('Warm Pad');
+    await expect(trackHeader(page, 'Grand Piano').getByTitle('Instrument')).toHaveText('Warm Pad');
     // a SoundFont preset put on the track takes the synth off it
     await trackHeader(page, 'Grand Piano').click();
-    await page.locator('.browser').getByRole('button', { name: 'Instruments', exact: true }).click();
-    await page.locator('.browser .item', { hasText: 'Grand Piano' }).first().dblclick();
-    await expect(trackHeader(page, 'Grand Piano').locator('.inst')).not.toHaveText('Warm Pad');
+    await page
+      .getByRole('region', { name: 'Browser' })
+      .getByRole('button', { name: 'Instruments', exact: true })
+      .click();
+    await page
+      .getByRole('region', { name: 'Browser' })
+      .getByText('Grand Piano', { exact: true })
+      .first()
+      .dblclick();
+    await expect(trackHeader(page, 'Grand Piano').getByTitle('Instrument')).not.toHaveText('Warm Pad');
     expect(errors).toEqual([]);
   });
 
@@ -85,10 +92,10 @@ test.describe('Projects', () => {
     await openApp(page);
     await trackHeader(page, 'Grand Piano').click();
     await page.keyboard.press('ControlOrMeta+4');
-    const editor = page.locator('.editor');
+    const editor = page.getByRole('region', { name: 'Editor' });
     await expect(editor.getByRole('tab', { name: 'Sound' })).toHaveAttribute('aria-selected', 'true');
     await editor.getByRole('button', { name: 'Use a Synth' }).click();
-    await expect(trackHeader(page, 'Grand Piano').locator('.inst')).toHaveText('Synth');
+    await expect(trackHeader(page, 'Grand Piano').getByTitle('Instrument')).toHaveText('Synth');
 
     const cutoff = editor.getByRole('slider', { name: 'Filter Cutoff' });
     await expect(cutoff).toHaveAttribute('aria-valuetext', '2.40 kHz');
@@ -104,7 +111,7 @@ test.describe('Projects', () => {
     const name = editor.getByRole('textbox', { name: 'Synth name' });
     await name.fill('Fat Bass');
     await name.press('Enter');
-    await expect(trackHeader(page, 'Grand Piano').locator('.inst')).toHaveText('Fat Bass');
+    await expect(trackHeader(page, 'Grand Piano').getByTitle('Instrument')).toHaveText('Fat Bass');
     await page.screenshot({ path: test.info().outputPath('sound.png') });
 
     await saveAs(page, 'Sound');
@@ -172,7 +179,7 @@ test.describe('Projects', () => {
     await saveAs(page, 'Night Drive');
     await expect(page).toHaveTitle('Night Drive — Chordinal');
 
-    await page.locator('.arrange').click({ position: { x: 5, y: 5 } });
+    await page.getByRole('region', { name: 'Arrangement' }).click({ position: { x: 5, y: 5 } });
     await page.keyboard.press('ControlOrMeta+KeyZ');
     await expect(tempo).toHaveValue('120');
     await expect(page).toHaveTitle('• Night Drive — Chordinal');

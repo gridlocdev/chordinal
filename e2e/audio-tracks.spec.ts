@@ -72,7 +72,7 @@ async function storedKey(page: Page, key: string): Promise<boolean> {
 
 /** puts a WAV file below the tracks, which makes an audio track for it */
 async function dropBelow(page: Page, name: string, bytes: Buffer): Promise<void> {
-  const below = page.locator('.add-track');
+  const below = page.getByRole('group', { name: 'Add tracks' });
   const data = await page.evaluateHandle(
     ([n, b]) => {
       const dt = new DataTransfer();
@@ -87,7 +87,10 @@ async function dropBelow(page: Page, name: string, bytes: Buffer): Promise<void>
 
 /** the left and right edges of each clip drawn in the first audio lane, in page px, read from its name strips */
 async function clipSpans(page: Page): Promise<[number, number][]> {
-  const canvas = page.locator('.lane.audio canvas').first();
+  const canvas = page
+    .getByRole('group', { name: / audio clips$/ })
+    .locator('canvas')
+    .first();
   const box = (await canvas.boundingBox())!;
   const spans = await canvas.evaluate((c: HTMLCanvasElement) => {
     const g = c.getContext('2d')!,
@@ -195,7 +198,7 @@ test.describe('Audio tracks', () => {
     await expect(trackHeader(page, 'tone')).toBeVisible();
     await expect(trackHeader(page, 'tone')).toContainText('Audio');
     // the clip's waveform: the lane's canvas has the sine drawn in it
-    const lane = page.locator('.lane.audio canvas');
+    const lane = page.getByRole('group', { name: / audio clips$/ }).locator('canvas');
     await expect
       .poll(() =>
         lane.evaluate((c: HTMLCanvasElement) => {
@@ -233,7 +236,10 @@ test.describe('Audio tracks', () => {
     await expect.poll(async () => (await clipSpans(page)).length).toBe(1);
     const [a0, b0] = (await clipSpans(page))[0]!;
     const ppb = (b0 - a0 + 2) / 4;
-    const lane = (await page.locator('.lane.audio').first().boundingBox())!;
+    const lane = (await page
+      .getByRole('group', { name: / audio clips$/ })
+      .first()
+      .boundingBox())!;
     const body = lane.y + lane.height - 8,
       strip = lane.y + 6;
 

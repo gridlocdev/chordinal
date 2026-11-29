@@ -26,10 +26,12 @@ test.describe('The window', () => {
     expect(app.all, 'nothing runs past the window').toBe(app.shown);
     const mixer = await widths('.mixer');
     expect(mixer.all, 'the strips run past the editor, to be scrolled to').toBeGreaterThan(mixer.shown);
-    await expect(page.locator('.transport').getByRole('button', { name: 'Save as' })).toBeInViewport();
+    await expect(
+      page.getByRole('group', { name: 'Transport' }).getByRole('button', { name: 'Save as' }),
+    ).toBeInViewport();
     // the last strip can be scrolled into view
-    await page.locator('.mixer').evaluate((e) => e.scrollTo({ left: e.scrollWidth }));
-    await expect(page.locator('.strip.master')).toBeInViewport();
+    await page.getByRole('region', { name: 'Mixer' }).evaluate((e) => e.scrollTo({ left: e.scrollWidth }));
+    await expect(page.getByRole('group', { name: 'Master', exact: true })).toBeInViewport();
     expect(errors).toEqual([]);
   });
 
@@ -189,10 +191,10 @@ test.describe('The window', () => {
   }) => {
     const errors = watchErrors(page);
     await openApp(page);
-    const bar = page.locator('footer.status-bar');
+    const bar = page.getByRole('contentinfo');
     const keys = bar.getByText(/^Keys /);
     await expect(keys).toHaveText(/^Keys C4–F5/);
-    await expect(keys).toHaveClass(/idle/);
+    await expect(keys).toHaveAttribute('aria-disabled', 'true');
 
     await trackHeader(page, 'Grand Piano').click();
     await page.getByRole('tab', { name: 'Piano Roll' }).click();
@@ -201,7 +203,7 @@ test.describe('The window', () => {
     if (!box) throw new Error('no piano roll');
     // the roll's keyboard: a press gives the roll the focus without drawing a note
     await page.mouse.click(box.x + 10, box.y + box.height / 2);
-    await expect(keys).not.toHaveClass(/idle/);
+    await expect(keys).not.toHaveAttribute('aria-disabled');
     await expect(page).toHaveTitle('Untitled — Chordinal');
 
     const before = await roll.screenshot();
@@ -220,17 +222,17 @@ test.describe('The window', () => {
   test("the browser's dropdown jumps to a section and follows the scroll", async ({ page }) => {
     const errors = watchErrors(page);
     await openApp(page);
-    const browser = page.locator('.browser');
+    const browser = page.getByRole('region', { name: 'Browser' });
     await browser.getByRole('button', { name: 'Instruments', exact: true }).click();
     const jump = browser.getByRole('combobox', { name: 'Go to section' });
-    const sections = await jump.locator('option').allTextContents();
+    const sections = await jump.getByRole('option').allTextContents();
     expect(sections.length).toBeGreaterThan(1);
     await expect(jump).toHaveValue('0');
 
     const last = sections.length - 1;
     await jump.selectOption(String(last));
-    const list = browser.locator('.list');
-    const head = list.locator('.group', { hasText: sections[last] });
+    const list = browser.getByRole('group', { name: 'Browser list' });
+    const head = list.getByRole('heading', { name: sections[last] });
     await expect(head).toBeInViewport();
     const [listTop, headTop] = await Promise.all([list.boundingBox(), head.boundingBox()]);
     expect(Math.abs((headTop?.y ?? 0) - (listTop?.y ?? 0))).toBeLessThan(2);
@@ -241,7 +243,7 @@ test.describe('The window', () => {
     await browser.getByRole('button', { name: 'Kits', exact: true }).click();
     await expect(jump).toBeHidden();
     await browser.getByRole('button', { name: 'Projects', exact: true }).click();
-    await expect(jump.locator('option')).toHaveText(['Recent', 'Documents/Chordinal']);
+    await expect(jump.getByRole('option')).toHaveText(['Recent', 'Documents/Chordinal']);
     expect(errors).toEqual([]);
   });
 
@@ -251,7 +253,7 @@ test.describe('The window', () => {
     const errors = watchErrors(page);
     await openApp(page);
     await page.getByRole('button', { name: 'Play' }).click();
-    const notice = page.locator('.status-bar .notice.error');
+    const notice = page.getByRole('status').filter({ has: page.getByRole('button', { name: 'Dismiss' }) });
     await expect(notice).toContainText(/the sound file \S+ is missing/);
     await expect(notice).not.toContainText('/soundfonts/');
     await expect(notice).not.toContainText('404');

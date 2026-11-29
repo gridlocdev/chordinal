@@ -31,7 +31,7 @@ test.describe('MIDI effects', () => {
     const shape = list.getByRole('combobox', { name: 'Chord shape' });
     await shape.selectOption('minor');
     await list.getByRole('button', { name: 'Bypass Scale' }).click();
-    await expect(list.locator('.fx-row.off')).toHaveCount(1);
+    await expect(list.getByRole('button', { name: /^Bypass /, pressed: true })).toHaveCount(1);
     await list.getByRole('button', { name: 'Remove Scale' }).click();
     await page.keyboard.press('ControlOrMeta+KeyZ'); // the Scale comes back, still bypassed
 
@@ -76,7 +76,7 @@ test.describe('MIDI effects', () => {
     await list.getByRole('combobox', { name: 'Add a MIDI effect to Grand Piano' }).selectOption('chord');
     await list.getByRole('combobox', { name: 'Chord shape' }).selectOption('power');
     await list.getByRole('button', { name: 'Apply Chord to notes' }).click();
-    await expect(list.locator('.fx-row')).toHaveCount(0);
+    await expect(list.getByRole('group')).toHaveCount(0);
 
     await saveAs(page, 'Applied');
     const text = (await storedProject(page, 'Applied')) ?? '';

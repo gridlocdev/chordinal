@@ -310,6 +310,8 @@ function Lane({ track, beats, ppb }: LaneProps) {
   return (
     <div
       class={`lane ${dropping ? 'drop' : ''}`}
+      role="group"
+      aria-label={`${track.name} clips`}
       style={{ width: px(beats * ppb) }}
       onPointerDown={down}
       onDblClick={dblclick}
@@ -443,6 +445,7 @@ export function TrackRow({ track, index, beats, ppb, onOpen, onInstrument }: Tra
           aria-label={`${track.name} track`}
           data-focus-item
           data-current={current || undefined}
+          aria-current={current || undefined}
           tabIndex={
             current || (index === 0 && !project.value.tracks.some((t) => t.id === selected.value)) ? 0 : -1
           }
@@ -478,12 +481,26 @@ export function TrackRow({ track, index, beats, ppb, onOpen, onInstrument }: Tra
           >
             {track.name}
           </span>
-          <span class="inst">{isAudioTrack(track) ? 'Audio' : instrumentName(track.instrument)}</span>
+          <span class="inst" title="Instrument">
+            {isAudioTrack(track) ? 'Audio' : instrumentName(track.instrument)}
+          </span>
           <div class="ms" onClick={(e) => e.stopPropagation()} onDblClick={(e) => e.stopPropagation()}>
-            <button class={`mute ${m.mute ? 'on' : ''}`} title="Mute" onClick={() => toggleMute(track.id)}>
+            <button
+              class={`mute ${m.mute ? 'on' : ''}`}
+              title="Mute"
+              aria-label="Mute"
+              aria-pressed={m.mute}
+              onClick={() => toggleMute(track.id)}
+            >
               M
             </button>
-            <button class={`solo ${m.solo ? 'on' : ''}`} title="Solo" onClick={() => toggleSolo(track.id)}>
+            <button
+              class={`solo ${m.solo ? 'on' : ''}`}
+              title="Solo"
+              aria-label="Solo"
+              aria-pressed={m.solo}
+              onClick={() => toggleSolo(track.id)}
+            >
               S
             </button>
             {isAudioTrack(track) && (
