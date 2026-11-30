@@ -4,6 +4,8 @@
 import { effect, signal } from '@preact/signals';
 import type { Signal } from '@preact/signals';
 import {
+  effectKey,
+  effectOf,
   keepPlugins,
   openPlugin,
   pluginOf,
@@ -12,7 +14,8 @@ import {
   audioEngine,
 } from '@chordinal/playback';
 import type { PluginSettings } from '@chordinal/playback';
-import { updateTrack } from '@chordinal/daw';
+import { MASTER, addPluginInsert, insertsOf, setInsertPluginState, updateTrack } from '@chordinal/daw';
+import type { Project } from '@chordinal/daw';
 import { nativeBridge, type NativePlugin } from './platform/native-bridge.ts';
 import { edit } from './document.ts';
 import { project, notify } from './store.ts';
@@ -26,16 +29,63 @@ export const installedPlugins: Signal<NativePlugin[] | null> = signal(null);
 export function startPlugins(): void {
   const native = nativeBridge();
   if (!native?.plugins) return;
-  setPluginBridge(native.plugins, (trackId, state) => {
+  setPluginBridge(native.plugins, (key, state) => {
+    const fx = effectOf(key);
+    if (fx) {
+      edit((p) => setInsertPluginState(p, fx.owner, fx.insert, state), `plugin:${key}`);
+      return;
+    }
     edit((p) => {
-      const t = p.tracks.find((x) => x.id === trackId);
+      const t = p.tracks.find((x) => x.id === key);
       const plugin = t?.instrument.plugin;
       return t && plugin && plugin.state !== state
-        ? updateTrack(p, trackId, { instrument: { ...t.instrument, plugin: { ...plugin, state } } })
+        ? updateTrack(p, key, { instrument: { ...t.instrument, plugin: { ...plugin, state } } })
         : p;
-    }, `plugin:${trackId}`);
+    }, `plugin:${key}`);
   });
-  effect(() => keepPlugins(project.value.tracks.filter((t) => t.instrument.plugin).map((t) => t.id)));
+  effect(() => {
+    const p = project.value;
+    keepPlugins([
+      ...p.tracks.filter((t) => t.instrument.plugin).map((t) => t.id),
+      ...pluginEffects(p).map((e) => e.key),
+    ]);
+    void openPluginEffects(p);
+  });
+}
+
+/** every plugin effect in the project: its key and its plugin */
+function pluginEffects(p: Project) {
+  const holders = [{ id: MASTER, inserts: p.masterInserts }, ...p.tracks];
+  return holders.flatMap((h) =>
+    insertsOf(h).flatMap((x) => (x.plugin ? [{ key: effectKey(h.id, x.id), plugin: x.plugin }] : [])),
+  );
+}
+
+/** starts the project's plugin effects that aren't running; one that won't start passes its sound through */
+export async function openPluginEffects(p: Project): Promise<void> {
+  if (!pluginsAvailable()) return;
+  const rate = audioEngine.context.sampleRate;
+  await Promise.all(
+    pluginEffects(p).map(({ key, plugin }) =>
+      openPlugin(key, plugin, rate).catch((e: unknown) => {
+        if (!failed.has(key)) notify(`Couldn't start ${plugin.name}: ${errorText(e)}`, 'error');
+        failed.add(key);
+      }),
+    ),
+  );
+}
+const failed = new Set<string>(); // plugin effects already said to have failed
+
+/** puts an effect plugin at the end of a track's (or the master's) effects */
+export function usePluginEffect(holderId: string, found: NativePlugin): void {
+  edit((p) =>
+    addPluginInsert(p, holderId, {
+      bundle: found.bundle,
+      id: found.id,
+      name: found.name,
+      vendor: found.vendor,
+    }),
+  );
 }
 
 /** looks for the plugins installed (again, with `again`) */
@@ -82,12 +132,19 @@ export function stopUsingPlugin(trackId: string): void {
     edit((p) => updateTrack(p, trackId, { instrument: { bank: 0, program: t.instrument.program } }));
 }
 
-/** opens the plugin's own window, or brings it to the front */
-export async function openPluginWindow(trackId: string): Promise<void> {
-  const plugin = trackOf(trackId)?.instrument.plugin;
+/** opens the plugin's own window, or brings it to the front: the track's instrument, or with `insert`, that plugin
+ * effect of the track (or the master) */
+export async function openPluginWindow(trackId: string, insert?: string): Promise<void> {
+  const p = project.value;
+  const plugin = insert
+    ? insertsOf(trackId === MASTER ? { inserts: p.masterInserts } : (trackOf(trackId) ?? {})).find(
+        (x) => x.id === insert,
+      )?.plugin
+    : trackOf(trackId)?.instrument.plugin;
   if (!plugin) return;
+  const key = insert ? effectKey(trackId, insert) : trackId;
   try {
-    const s = pluginOf(trackId) ?? (await openPlugin(trackId, plugin, audioEngine.context.sampleRate));
+    const s = pluginOf(key) ?? (await openPlugin(key, plugin, audioEngine.context.sampleRate));
     await s.openEditor();
   } catch (e) {
     notify(`Couldn't open ${plugin.name}'s window: ${errorText(e)}`, 'error');

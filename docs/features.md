@@ -22,7 +22,7 @@ A track can also play an audio file of your own across the keys. Drop a WAV, AIF
 
 ## Plugins
 
-In the desktop app on macOS, a track can play a VST3 instrument plugin you've installed, such as Surge XT. Select a melodic track, open the **Sound** tab and pick one from **Use a Plugin…**. **Open Plugin Window** shows the plugin's own controls; what you change there is saved with the project. **Use the Sound Library** takes the plugin off again. Each plugin runs in a process of its own, so one that crashes doesn't take Chordinal with it. In the browser, a plugin track plays its General MIDI instrument from the sound library instead.
+In the desktop app on macOS, a track can play a VST3 instrument plugin you've installed, such as Surge XT. Select a melodic track, open the **Sound** tab and pick one from **Use a Plugin…**. **Open Plugin Window** shows the plugin's own controls; what you change there is saved with the project. **Use the Sound Library** takes the plugin off again. Each plugin runs in a process of its own, so one that crashes doesn't take Chordinal with it. Effect plugins go in a track's or the master's effects: open **+ Effect** in the Mixer and pick one from its **Plugins** group. With one in the mix, everything plays a little later (about 50 ms) so the tracks stay together; an audio export trims that delay off. In the browser, a plugin track plays its General MIDI instrument from the sound library instead, and plugin effects pass their sound through.
 
 ## Audio tracks
 

@@ -9,6 +9,7 @@ import { prepareEffects } from './effects.ts';
 let ctx: AudioContext | OfflineAudioContext | null = null;
 let master: GainNode | null = null;
 let meter: AnalyserNode | null = null;
+const latencies = new WeakMap<BaseAudioContext, () => number>();
 
 const AIR = { frequency: 8000, gain: 1.5 };
 const GLUE = { threshold: -18, ratio: 2.5, knee: 6, attack: 0.03, release: 0.25 };
@@ -44,6 +45,19 @@ export const audioEngine = {
   /** what an offline render waits for at its start and at each pause, given the time it plays to next: a plugin
    * rendering its stretch (plugin.ts). Emptied when the render ends. */
   renderSteps: new Set<(until: number) => Promise<void>>(),
+  /** seconds between an offline render's pauses, while one renders: an effect plugin's delay covers one (plugin.ts) */
+  renderStep: 0.1,
+  /** seconds the last offline render's mix played late by: its plugin effects' delay (PRD §19.8), for an export to
+   * trim */
+  renderedLatency: 0,
+  /** tells the engine how late a context's mix plays (the mixer, which knows its plugin effects) */
+  setLatency(c: BaseAudioContext, seconds: () => number): void {
+    latencies.set(c, seconds);
+  },
+  /** seconds the current context's mix plays late by */
+  get latency(): number {
+    return latencies.get(this.context)?.() ?? 0;
+  },
 
   /**
    * Renders sound offline, faster than it would play. While it renders, `context` and `output` are an offline
@@ -72,6 +86,7 @@ export const audioEngine = {
       sampleRate: rate,
     });
     ctx = off;
+    this.renderStep = Math.max(128, Math.round((step * rate) / 128) * 128) / rate;
     chain(off).gain.value = 1;
     try {
       await prepareEffects(off);
@@ -99,6 +114,7 @@ export const audioEngine = {
       );
       const buffer = await off.startRendering();
       if (failed) throw failed;
+      this.renderedLatency = latencies.get(off)?.() ?? 0;
       return buffer;
     } finally {
       this.renderSteps.clear();

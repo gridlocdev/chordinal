@@ -40,6 +40,7 @@ import {
   insertValues,
   insertsOf,
   splitAtArp,
+  MASTER,
 } from '@chordinal/daw';
 import type { ArpSettings, Insert, Track, TrackFx } from '@chordinal/daw';
 import { settings, setSettings, selectedTrack, project, projectName, beat, notify } from './store.ts';
@@ -108,7 +109,7 @@ function liveInput(): Promise<AudioNode> {
     chainBpm = bpmNow();
     const masterIn = new GainNode(ctx);
     chain = effectChain(ctx, chainIn, masterIn, chainBpm);
-    master = effectChain(ctx, masterIn, audioEngine.output, chainBpm);
+    master = effectChain(ctx, masterIn, audioEngine.output, chainBpm, MASTER);
     syncEffects();
     return chainIn;
   })();
@@ -123,6 +124,7 @@ function syncEffects(): void {
   const list = track ? insertsOf(track) : [];
   const was = chainOf && track && chainOf.track === track.id ? chainOf.inserts : null;
   if (!was) chain.setInserts([]); // another track's fx1 isn't this one's
+  chain.owner = track?.id ?? '';
   chain.setInserts(list);
   for (const x of list) {
     const e = chain.effects.get(`${x.id}:${x.type}`),

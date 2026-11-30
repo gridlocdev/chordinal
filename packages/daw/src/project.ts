@@ -89,6 +89,18 @@ export interface Insert {
   type: string;
   bypass?: boolean;
   params: Record<string, number>;
+  /** for a PLUGIN_EFFECT insert, the VST3 effect plugin it runs (PRD §19.8) */
+  plugin?: PluginRef;
+}
+
+/** a VST3 plugin (PRD §19): its bundle's path, its class id, its name and vendor, and its state as base64, saved
+ * whenever it changes in the plugin's window */
+export interface PluginRef {
+  bundle: string;
+  id: string;
+  name: string;
+  vendor?: string;
+  state?: string;
 }
 
 export type Automation = {
@@ -120,7 +132,7 @@ export interface TrackInstrument {
   drumSamples?: object;
   /** a VST3 plugin (PRD §19): its bundle's path, its class id, its name and vendor, and its state as base64, saved
    * whenever it changes in the plugin's window */
-  plugin?: { bundle: string; id: string; name: string; vendor?: string; state?: string };
+  plugin?: PluginRef;
 }
 
 /** stepRows: the drum keys the step grid shows for the track (PRD §4.6); gridOctave and gridChromatic: the rows it

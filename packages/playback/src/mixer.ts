@@ -15,7 +15,7 @@ import { audioEngine } from './audio-engine.ts';
 import { effectChain, type Effect, type EffectChain, type EffectParamTarget } from './effects.ts';
 import { reverbImpulse } from '@chordinal/lib';
 import { tempoSteps, type TempoSegment } from '@chordinal/lib';
-import type { Insert } from '@chordinal/daw';
+import { MASTER, type Insert } from '@chordinal/daw';
 
 export const dbToGain = (db: number): number => 10 ** (db / 20);
 
@@ -25,6 +25,7 @@ const DELAY = { beats: 0.75, feedback: 0.35, tone: 3500, wobble: { rate: 0.3, se
 const OPEN_TONE = 20000; // Hz; the tone filter's resting cutoff, until automation moves it
 
 const MAX_DELAY = 4; // seconds the delay line holds
+const MAX_ALIGN = 1; // seconds a strip can be held back to line up with one whose plugin effects hold it back
 const delaySeconds = (bpm: number) => Math.min(MAX_DELAY, (DELAY.beats * 60) / bpm);
 
 /** a change of the delay's time: from `beat`, `seconds` */
@@ -67,6 +68,8 @@ export interface StripOptions {
   delay?: number;
   autoPan?: { rate: number; depth: number } | null;
   inserts?: Insert[];
+  /** the track's id, for its plugin effects */
+  owner?: string;
 }
 
 /** a stereo pan: `pan` is an AudioParam (-1..1) that automation and the auto-pan LFO move */
@@ -98,6 +101,8 @@ export interface Strip {
   chain: EffectChain;
   /** the effects to play now, in order: kept where an insert stays, built where it's new, and rewired */
   setInserts(inserts: Insert[]): void;
+  /** holds the strip back so it lines up with the strip whose effects hold the sound back most (PRD §19.8) */
+  align: DelayNode;
   /** what an automation lane moves, by its id: the strip's own lanes, and `<insert id>.<setting>` for each effect */
   params(): Map<string, EffectParamTarget>;
 }
@@ -153,10 +158,19 @@ export function createMixer({ tempo, master = [] }: { tempo: number; master?: In
 
   let bpm = tempo;
   const strips: Strip[] = [];
+  /** every strip held back to line up with the latest one: a plugin effect's delay */
+  const realign = () => {
+    const most = Math.max(0, ...strips.map((s) => s.chain.latency()));
+    for (const s of strips) s.align.delayTime.value = Math.min(MAX_ALIGN, most - s.chain.latency());
+  };
 
   const bus = node(new GainNode(ctx, { gain: dbToGain(MIX_BUS_DB) }));
-  const masterChain = effectChain(ctx, bus, audioEngine.output, bpm);
+  const masterChain = effectChain(ctx, bus, audioEngine.output, bpm, MASTER);
   masterChain.setInserts(master);
+  audioEngine.setLatency(
+    ctx,
+    () => Math.max(0, ...strips.map((s) => s.chain.latency())) + masterChain.latency(),
+  );
 
   const reverbIn = node(new GainNode(ctx));
   reverbIn
@@ -185,6 +199,7 @@ export function createMixer({ tempo, master = [] }: { tempo: number; master?: In
       delay: delaySend = 0,
       autoPan = null,
       inserts = [],
+      owner = '',
     }: StripOptions = {}): Strip {
       // always stereo: a strip whose voices are all centred (unpanned, mono) would otherwise run mono, and the
       // pan would only find a left channel
@@ -199,18 +214,22 @@ export function createMixer({ tempo, master = [] }: { tempo: number; master?: In
       const delaySendGain = node(new GainNode(ctx, { gain: delaySend }));
       const lowCutFilter = node(new BiquadFilterNode(ctx, { type: 'highpass', frequency: lowCut }));
       const meter = node(new AnalyserNode(ctx, { fftSize: 512 }));
+      const align = node(new DelayNode(ctx, { delayTime: 0, maxDelayTime: MAX_ALIGN }));
       input.connect(lowCutFilter).connect(tone);
       user.connect(fader).connect(volume).connect(panner.input);
-      panner.output.connect(bus);
-      panner.output.connect(meter);
-      panner.output.connect(reverbSend).connect(reverbIn);
-      panner.output.connect(delaySendGain).connect(delayIn);
+      panner.output.connect(align);
+      align.connect(bus);
+      align.connect(meter);
+      align.connect(reverbSend).connect(reverbIn);
+      align.connect(delaySendGain).connect(delayIn);
       if (autoPan) lfo(panner.pan, autoPan.rate, autoPan.depth);
 
-      const chain = effectChain(ctx, tone, user, bpm);
+      const chain = effectChain(ctx, tone, user, bpm, owner);
       const effects = chain.effects;
-      const setInserts = (list: Insert[]) => chain.setInserts(list);
-      setInserts(inserts);
+      const setInserts = (list: Insert[]) => {
+        chain.setInserts(list);
+        realign();
+      };
 
       const strip: Strip = {
         input,
@@ -228,6 +247,7 @@ export function createMixer({ tempo, master = [] }: { tempo: number; master?: In
         effects,
         chain,
         setInserts,
+        align,
         params() {
           const map = new Map<string, EffectParamTarget>([
             ['volume', { param: volume.gain }],
@@ -244,6 +264,7 @@ export function createMixer({ tempo, master = [] }: { tempo: number; master?: In
         },
       };
       strips.push(strip);
+      setInserts(inserts);
       return strip;
     },
     tempoAt(next: number, at: number): void {

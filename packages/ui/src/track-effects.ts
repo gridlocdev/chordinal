@@ -6,7 +6,7 @@ import {
   MASTER,
   addInsert,
   insertsAt,
-  effectName,
+  insertName,
   effectSpec,
   moveInsert,
   removeInsert,
@@ -106,6 +106,6 @@ export function effectMenu(trackId: string, id: string): void {
     { label: 'Move Down', enabled: index < list.length - 1, run: () => moveEffect(trackId, id, index + 1) },
     { label: 'Reset Settings', run: () => resetEffect(trackId, id) },
     '-',
-    { label: `Remove ${effectName(x.type)}`, run: () => removeEffect(trackId, id) },
+    { label: `Remove ${insertName(x)}`, run: () => removeEffect(trackId, id) },
   ]);
 }

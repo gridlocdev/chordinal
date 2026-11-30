@@ -15,6 +15,7 @@ import { appMenu } from './platform/app-menu.ts';
 import { project, projectName, mix, notify, exporting } from './store.ts';
 import { stop } from './player.ts';
 import { errorText } from './errors.ts';
+import { openPluginEffects } from './plugins.ts';
 import { readSample } from './sample-files.ts';
 import { audioFiles } from './audio-files.ts';
 
@@ -52,6 +53,12 @@ export interface BounceOptions {
 }
 
 /** a file name without the characters a file system won't take */
+const MAX_LATENCY = 1; // seconds plugin effects can hold an export's mix back by (mixer.ts holds a strip back at most 1 s)
+
+/** whether any track (or the master) runs a plugin effect */
+const hasPluginEffects = (p: Project) =>
+  [p.masterInserts, ...p.tracks.map((t) => t.inserts)].some((list) => list?.some((x) => x.plugin));
+
 const fileName = (s: string) => s.replace(/[/\\:*?"<>|]/g, '-').trim() || 'untitled';
 
 /** the stretch `from`–`to` (beats) played with `gains`, then `tail` seconds: two channels */
@@ -63,7 +70,9 @@ async function render(
   tail: number,
   gains: ChannelMix[],
 ): Promise<Rendered> {
-  const seconds = LEAD_IN + beatToSeconds(p.tempoMap, to) - beatToSeconds(p.tempoMap, from) + tail;
+  const heard = beatToSeconds(p.tempoMap, to) - beatToSeconds(p.tempoMap, from) + tail;
+  // plugin effects play the mix late (PRD §19.8): render that much longer, and trim it off the start
+  const seconds = LEAD_IN + heard + (hasPluginEffects(p) ? MAX_LATENCY : 0);
   let stopPlaying = () => {};
   const buffer = await audioEngine.render(seconds, () => {
     let tick = () => {};
@@ -84,8 +93,10 @@ async function render(
   } catch {
     /* its nodes went with the offline context */
   }
-  const skip = Math.round(LEAD_IN * buffer.sampleRate);
-  return { channels: [0, 1].map((c) => buffer.getChannelData(c).slice(skip)), rate: buffer.sampleRate };
+  const rate = buffer.sampleRate;
+  const skip = Math.round((LEAD_IN + audioEngine.renderedLatency) * rate),
+    length = Math.round(heard * rate);
+  return { channels: [0, 1].map((c) => buffer.getChannelData(c).slice(skip, skip + length)), rate };
 }
 
 /**
@@ -126,6 +137,7 @@ async function exportAudio({ range = null, stems = false, normalized = false, ta
     to = range?.to ?? projectEnd(p);
   const gains = mix.value;
   try {
+    await openPluginEffects(p); // a plugin effect plays through its plugin from the first note
     const instruments = await loadInstruments(
       p.tracks,
       (text) => notify(text, 'busy'),

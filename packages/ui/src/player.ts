@@ -9,6 +9,7 @@ import type { Mixer, Project } from '@chordinal/daw';
 import { audioEngine } from '@chordinal/playback';
 import { project, mix, playing, beat, notify, settings, levels, exporting } from './store.ts';
 import { errorText } from './errors.ts';
+import { openPluginEffects } from './plugins.ts';
 import { readSample } from './sample-files.ts';
 import { audioFiles } from './audio-files.ts';
 
@@ -32,6 +33,7 @@ export async function play({ endless: on }: { endless?: boolean } = {}): Promise
   halt();
   playing.value = true;
   try {
+    await openPluginEffects(p); // a plugin effect plays through its plugin from the first note
     const instruments = await loadInstruments(
       p.tracks,
       (text) => {

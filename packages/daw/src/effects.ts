@@ -2,7 +2,7 @@
 // before the fader. This is the list of effect types and their settings, and the edits that add, move, bypass, change
 // and remove a track's inserts. Pure: packages/playback builds the sound of each.
 import { updateTrack } from './project.ts';
-import type { Insert, Project, Track } from './project.ts';
+import type { Insert, PluginRef, Project, Track } from './project.ts';
 
 /** the effect types, in the order the app lists them */
 export const EFFECT_TYPES = [
@@ -285,6 +285,12 @@ export const effectSpec = (type: string): EffectSpec | undefined => specs.get(ty
 /** an effect's name in the app */
 export const effectName = (type: string): string => effectSpec(type)?.name ?? type;
 
+/** the insert type of a VST3 effect plugin (PRD §19.8): it has no settings of its own, only the plugin's state */
+export const PLUGIN_EFFECT = 'plugin';
+
+/** an insert's name in the app: its plugin's, for a plugin */
+export const insertName = (x: Insert): string => x.plugin?.name ?? effectName(x.type);
+
 /** a setting's value on an insert: its own, else the effect's starting value, kept in range */
 export function insertValue(insert: Insert, param: string): number {
   const p = effectSpec(insert.type)?.params.find((x) => x.id === param);
@@ -371,6 +377,22 @@ export const addInsert = (p: Project, trackId: string, type: EffectType, at?: nu
     const fresh: Insert = { id: insertId(t), type, params: {} };
     const i = at === undefined ? list.length : Math.max(0, Math.min(list.length, at));
     return [...list.slice(0, i), fresh, ...list.slice(i)];
+  });
+
+/** adds a VST3 effect plugin at the end of the track's chain (or at `at`) */
+export const addPluginInsert = (p: Project, trackId: string, plugin: PluginRef, at?: number): Project =>
+  changeInserts(p, trackId, (list, t) => {
+    const fresh: Insert = { id: insertId(t), type: PLUGIN_EFFECT, params: {}, plugin };
+    const i = at === undefined ? list.length : Math.max(0, Math.min(list.length, at));
+    return [...list.slice(0, i), fresh, ...list.slice(i)];
+  });
+
+/** keeps a plugin insert's new state; the same state changes nothing */
+export const setInsertPluginState = (p: Project, trackId: string, id: string, state: string): Project =>
+  changeInserts(p, trackId, (list) => {
+    const x = list.find((i) => i.id === id);
+    if (!x?.plugin || x.plugin.state === state) return list;
+    return list.map((i) => (i.id === id && i.plugin ? { ...i, plugin: { ...i.plugin, state } } : i));
   });
 
 /** removes the insert, and any automation lanes of its settings */

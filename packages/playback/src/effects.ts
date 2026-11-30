@@ -9,7 +9,8 @@
 // The Bitcrusher runs on the audio thread in an AudioWorklet, which a context loads once (prepareEffects) before it
 // plays; on a context that hasn't, it passes the sound through untouched.
 import { reverbImpulse } from '@chordinal/lib';
-import { SYNC_BEATS, effectSpec, insertValues } from '@chordinal/daw';
+import { PLUGIN_EFFECT, SYNC_BEATS, effectSpec, insertValues } from '@chordinal/daw';
+import { FX_WORKLET_SOURCE, effectKey, pluginEffect } from './plugin.ts';
 import type { Insert } from '@chordinal/daw';
 
 export const dbGain = (db: number): number => 10 ** (db / 20);
@@ -28,6 +29,8 @@ export interface Effect {
   set(param: string, value: number): void;
   /** the tempo from `at`, for the effects timed to it */
   tempo(bpm: number, at: number): void;
+  /** seconds it holds the sound back by (a plugin's, PRD §19.8); none for the app's own */
+  latency?: number;
   dispose(): void;
 }
 
@@ -73,7 +76,9 @@ const ready = new WeakSet<BaseAudioContext>();
 export function prepareEffects(ctx: BaseAudioContext): Promise<void> {
   let done = prepared.get(ctx);
   if (!done) {
-    const url = URL.createObjectURL(new Blob([CRUSHER_SOURCE], { type: 'text/javascript' }));
+    const url = URL.createObjectURL(
+      new Blob([CRUSHER_SOURCE, FX_WORKLET_SOURCE], { type: 'text/javascript' }),
+    );
     done = (ctx.audioWorklet?.addModule(url) ?? Promise.reject(new Error('no AudioWorklet')))
       .then(() => void ready.add(ctx))
       .catch(() => {})
@@ -522,8 +527,13 @@ const BUILDERS: Record<string, Build> = {
   },
 };
 
-/** an insert's sound on a context, at a tempo; null for a type this build doesn't know */
-export function buildEffect(ctx: BaseAudioContext, insert: Insert, bpm: number): Effect | null {
+/** an insert's sound on a context, at a tempo, in `owner`'s chain (a track's id, or the master's); null for a type this
+ * build doesn't know */
+export function buildEffect(ctx: BaseAudioContext, insert: Insert, bpm: number, owner = ''): Effect | null {
+  if (insert.type === PLUGIN_EFFECT) {
+    const fx = pluginEffect(ctx, effectKey(owner, insert.id), ready.has(ctx));
+    return { ...fx, params: {}, set: () => {}, tempo: () => {} };
+  }
   const build = BUILDERS[insert.type];
   if (!build || !effectSpec(insert.type)) return null;
   return build(ctx, insertValues(insert), bpm);
@@ -537,15 +547,27 @@ export interface EffectChain {
   setInserts(list: Insert[]): void;
   /** the tempo from `at`, for the effects timed to it */
   tempo(bpm: number, at: number): void;
+  /** seconds the effects playing hold the sound back by, together */
+  latency(): number;
+  /** whose effects these are (a track's id, or the master's), for a plugin effect's key; set it before setInserts */
+  owner: string;
   dispose(): void;
 }
 
-/** a chain of effects from `from` to `to`; with none, `from` feeds `to` */
-export function effectChain(ctx: BaseAudioContext, from: AudioNode, to: AudioNode, bpm: number): EffectChain {
+/** a chain of `owner`'s effects from `from` to `to`; with none, `from` feeds `to` */
+export function effectChain(
+  ctx: BaseAudioContext,
+  from: AudioNode,
+  to: AudioNode,
+  bpm: number,
+  owner = '',
+): EffectChain {
   const effects = new Map<string, Effect>();
   let order: string[] | null = null; // the effects' ids as wired, null before the first wiring
-  return {
+  const chain: EffectChain = {
     effects,
+    owner,
+    latency: () => [...effects.values()].reduce((sum, e) => sum + (e.latency ?? 0), 0),
     setInserts(list) {
       const playing = list.filter((x) => !x.bypass);
       const ids = playing.map((x) => `${x.id}:${x.type}`);
@@ -564,7 +586,7 @@ export function effectChain(ctx: BaseAudioContext, from: AudioNode, to: AudioNod
         const id = `${x.id}:${x.type}`;
         let e = effects.get(id);
         if (!e) {
-          const built = buildEffect(ctx, x, bpm);
+          const built = buildEffect(ctx, x, bpm, chain.owner);
           if (!built) continue;
           e = built;
           effects.set(id, e);
@@ -585,4 +607,5 @@ export function effectChain(ctx: BaseAudioContext, from: AudioNode, to: AudioNod
       order = null;
     },
   };
+  return chain;
 }

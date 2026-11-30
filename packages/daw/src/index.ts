@@ -63,6 +63,10 @@ export {
   SYNC_NAMES,
   addInsert,
   effectName,
+  insertName,
+  PLUGIN_EFFECT,
+  addPluginInsert,
+  setInsertPluginState,
   effectSpec,
   insertShape,
   insertValue,
@@ -156,6 +160,7 @@ export type {
   Track,
   TrackFx,
   TrackInstrument,
+  PluginRef,
   TrackOptions,
 } from './project.ts';
 export {

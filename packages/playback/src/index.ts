@@ -30,6 +30,8 @@ export { SAMPLER_VOICES, createSampler } from './sampler.ts';
 export { SYNTH_VOICES, createSynth } from './synth.ts';
 export {
   createPluginInstrument,
+  effectKey,
+  effectOf,
   keepPlugins,
   openPlugin,
   pluginOf,

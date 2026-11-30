@@ -2,7 +2,8 @@
 // strip: each effect with its bypass and remove buttons, dragged to reorder, clicked to open its settings, right-clicked
 // for its menu; and a dropdown to add one, or an effect dragged from the browser's Effects tab, dropped where it goes. The panel beside the strips has a slider per setting (a dropdown for one with named values);
 // double-click a slider for its starting value.
-import { MASTER, effectName, effectSpec, insertValue, insertsOf, paramText } from '@chordinal/daw';
+import { MASTER, effectSpec, insertName, insertValue, insertsOf, paramText } from '@chordinal/daw';
+import { pluginsAvailable } from '@chordinal/playback';
 import type { EffectType, Track } from '@chordinal/daw';
 import { project, selected } from '../store.ts';
 import {
@@ -21,6 +22,9 @@ import {
   setEffectParam,
 } from '../track-effects.ts';
 import { rgba } from './canvas.ts';
+import { findPlugins, installedPlugins, openPluginWindow, usePluginEffect } from '../plugins.ts';
+
+const PLUGIN = 'plugin:'; // an add option's value for an effect plugin: PLUGIN, then its index in installedPlugins
 
 const DRAG = 'application/x-chordinal-effect'; // what a dragged effect carries: `<track>:<insert id>`
 const STEPS = 1000; // a slider's steps from one end to the other
@@ -57,7 +61,7 @@ export function EffectList({ track }: { track: Holder }) {
     >
       {list.map((x, index) => {
         const off = x.bypass === true,
-          name = effectName(x.type);
+          name = insertName(x);
         return (
           <div
             key={x.id}
@@ -127,16 +131,31 @@ export function EffectList({ track }: { track: Holder }) {
         class="add"
         aria-label={`Add an effect to ${track.name}`}
         value=""
+        onFocus={() => void findPlugins()}
         onChange={(e) => {
-          const type = e.currentTarget.value as EffectType;
+          const value = e.currentTarget.value;
           e.currentTarget.value = '';
-          if (type) addEffect(track.id, type);
+          const found =
+            value.startsWith(PLUGIN) && installedPlugins.value?.[Number(value.slice(PLUGIN.length))];
+          if (found) usePluginEffect(track.id, found);
+          else if (value && !value.startsWith(PLUGIN)) addEffect(track.id, value as EffectType);
         }}
       >
         <option value="">+ Effect</option>
         {ADDABLE_EFFECTS.map((a) => (
           <option value={a.type}>{a.name}</option>
         ))}
+        {pluginsAvailable() && (
+          <optgroup label="Plugins">
+            {installedPlugins.value === null ? (
+              <option disabled>Looking for plugins…</option>
+            ) : (
+              installedPlugins.value.map((f, i) =>
+                f.instrument ? null : <option value={`${PLUGIN}${i}`}>{f.name}</option>,
+              )
+            )}
+          </optgroup>
+        )}
       </select>
     </div>
   );
@@ -151,6 +170,8 @@ export function EffectPanel() {
       ? masterHolder(project.value.masterInserts)
       : project.value.tracks.find((t) => t.id === open.track);
   const x = track && insertsOf(track).find((i) => i.id === open.id);
+  if (track && x?.plugin)
+    return <PluginEffectPanel track={track} id={x.id} name={insertName(x)} vendor={x.plugin.vendor} />;
   const spec = x && effectSpec(x.type);
   if (!track || !x || !spec) return null;
   const name = spec.name;
@@ -230,6 +251,53 @@ export function EffectPanel() {
       <footer>
         <button onClick={() => resetEffect(track.id, x.id)}>Reset</button>
       </footer>
+    </section>
+  );
+}
+
+/** a plugin effect's panel: its window holds its settings */
+function PluginEffectPanel({
+  track,
+  id,
+  name,
+  vendor,
+}: {
+  track: Holder & { color?: number[] };
+  id: string;
+  name: string;
+  vendor?: string;
+}) {
+  return (
+    <section
+      class="effect-panel"
+      aria-label={`${name} on ${track.name}`}
+      style={track.color ? { '--track': rgba(track.color) } : undefined}
+    >
+      <header>
+        <div class="title">
+          <strong>{name}</strong>
+          <span>{track.name}</span>
+        </div>
+        <button
+          class="close"
+          aria-label="Close the effect's settings"
+          title="Close"
+          onClick={() => (openEffect.value = null)}
+        >
+          ×
+        </button>
+      </header>
+      <p class="about">
+        {vendor ? `A VST3 plugin by ${vendor}.` : 'A VST3 plugin.'}{' '}
+        {pluginsAvailable()
+          ? 'Its settings are in its own window.'
+          : 'Plugins play in the desktop app; here the sound passes through.'}
+      </p>
+      {pluginsAvailable() && (
+        <footer>
+          <button onClick={() => void openPluginWindow(track.id, id)}>Open Plugin Window</button>
+        </footer>
+      )}
     </section>
   );
 }

@@ -109,6 +109,7 @@ export function playProject(
       delay: t.mixer.sends.delay,
       autoPan: t.mixer.autoPan,
       inserts: insertsOf(t),
+      owner: t.id,
     }),
   );
   strips.forEach((s, i) => {
