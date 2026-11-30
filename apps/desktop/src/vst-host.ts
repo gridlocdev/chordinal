@@ -56,7 +56,7 @@ export function vstHost(helper: string, notice: (id: string, type: number, body:
     for (const w of h.waiting.splice(0)) w({ type: ERROR, body: new TextEncoder().encode(h.failed.message) });
   };
 
-  /** a helper's frames as they come: the first is `ready`, then one reply per request with notices between */
+  /** a helper's frames as they come: `ready` first, then one reply per request, with notices anywhere */
   function frames(h: Helper, id: string, first: (r: Reply) => void) {
     let buf = Buffer.alloc(0);
     let started = false;
@@ -66,11 +66,12 @@ export function vstHost(helper: string, notice: (id: string, type: number, body:
         const n = buf.readUInt32LE(4);
         const r: Reply = { type: buf.readUInt32LE(0), body: new Uint8Array(buf.subarray(8, 8 + n)) };
         buf = buf.subarray(8 + n);
-        if (!started) {
+        // a plugin can say a setting moved while it starts, before `ready`
+        if (NOTICES.has(r.type)) notice(id, r.type, r.body);
+        else if (!started) {
           started = true;
           first(r);
-        } else if (NOTICES.has(r.type)) notice(id, r.type, r.body);
-        else h.waiting.shift()?.(r);
+        } else h.waiting.shift()?.(r);
       }
     });
   }
