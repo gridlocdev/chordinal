@@ -155,6 +155,7 @@ export type {
   Project,
   Track,
   TrackFx,
+  TrackInstrument,
   TrackOptions,
 } from './project.ts';
 export {

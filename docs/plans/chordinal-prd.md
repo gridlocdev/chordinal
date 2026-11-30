@@ -214,6 +214,20 @@ The first part of §11.3. Its slices are in [4-small-daw.md](4-small-daw.md), fe
    - Each is one undo step, and undo brings back the pattern with its clips.
 8. **Saving.** A project with any pattern, placed or not, is written as format version 2 (or 3 with an audio track, §16.9). Each pattern is written with its notes, length, step, swing and track, and an unplaced pattern is written the same way. The reader keeps an unplaced pattern, and a pattern naming a track the file doesn't have is read as one whose track was deleted. Older builds open these projects and ignore the unplaced patterns.
 
+## §19 VST3 plugins
+
+Instruments from other makers, in the desktop app on macOS.
+
+1. **Finding them.** The app looks for VST3 plugins in `/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/VST3`, where their installers put them, the first time the Sound tab's **Use a Plugin…** is pressed. Each bundle is opened by its own helper process to list its plugins, so a bundle that crashes is only left out of the list.
+2. **Putting one on a track.** On a melodic track that plays a library preset, the Sound tab offers **Use a Plugin…**, a list of the instrument plugins found, by name and maker. Picking one starts it and puts it on the track in one undo step. The track keeps its General MIDI program, which a MIDI export names and which a build without plugins plays. The Sound tab of a plugin track names the plugin and its maker, and has **Open Plugin Window** and **Use the Sound Library**, which takes the plugin off (one undo step). Picking a preset in the Instruments tab takes it off too.
+3. **Its own process.** Each plugin track's plugin runs in its own `chordinal-vst-host` process (`apps/vst-host`, C++ on Steinberg's VST3 SDK), started when the track first needs it and stopped when the track no longer plays it, the page reloads or the app quits. A plugin that crashes takes only its process; its track goes silent and plays again after the next Play. A plugin that won't start leaves its track playing its program from the library.
+4. **Playing it.** Play, musical typing and MIDI input play the plugin through the track's strip, effects and mixer like any instrument. The page asks the helper for the next stretch of audio, with the notes in it at their exact sample, and plays what comes back on the audio clock: scheduled notes sound on their sample, and a key played live sounds about 40 ms late. While nothing has played for half a second and the plugin is silent, it isn't asked for audio.
+5. **Its window.** **Open Plugin Window** opens the plugin's own editor in a window of its own, titled with its bundle's name, or brings it to the front. Closing it keeps the plugin running.
+6. **Its state.** The plugin's state (its preset and every setting, as the plugin writes it) is saved in the project, base64 in the track's `instrument.plugin.state`. A change made in the plugin's window is read back after a short pause and saved as an edit; a run of changes on one track is one undo step. Opening the project, or undoing, gives the plugin the saved state the next time it plays.
+7. **Exports.** An audio export renders a plugin track through the same helper, offline: the render pauses at each step for the plugin to render up to the next one, so the WAV hears what Play does. The plugin starts afresh for each render. `chordinal render` and the browser build play a plugin track's program from the library.
+8. **Effect plugins** in a track's or the master's inserts come in a later slice: they need the track's audio sent to the helper and back, with the delay that adds made up for.
+9. Projects with a plugin track are saved at the same format version as before. An older build opens them and plays the track's program.
+
 ## Decisions
 
 1. The track headers show no inline steps in 1.0. Double-clicking a header opens the step grid (§6.2). Inline steps come with the melodic grid, as the last slice of §17.

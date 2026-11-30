@@ -26,7 +26,7 @@ import {
 } from '@chordinal/daw';
 import { setLoop } from '@chordinal/daw';
 import { quantizeNotes, humanizeNotes, scaleNotes, reverseNotes } from '@chordinal/daw';
-import type { Clip, Loop, Mixer, Track } from '@chordinal/daw';
+import type { Clip, Loop, Mixer, Track, TrackInstrument } from '@chordinal/daw';
 import { samplerSettings, synthSettings } from '@chordinal/audio';
 import { presetFor } from '@chordinal/playback';
 import { project, selected, selectedClip, settings, setSettings, picked } from './store.ts';
@@ -39,6 +39,7 @@ export interface InstrumentRef {
   program: number;
   synth?: object;
   sample?: object;
+  plugin?: TrackInstrument['plugin'];
 }
 
 /** just the instrument of a ref: a SoundFont preset drops a synth or sampler the track had */
@@ -52,11 +53,13 @@ const instrumentOf = ({ bank, program, synth, sample }: InstrumentRef): Instrume
 /** what the track header, the mixer and musical typing call an instrument: its synth's or sample's name, or its
  * preset's */
 export const instrumentName = (i: InstrumentRef): string =>
-  i.sample
-    ? samplerSettings(i.sample).name
-    : i.synth
-      ? synthSettings(i.synth).name
-      : (presetFor(i.bank, i.program)?.name ?? '');
+  i.plugin
+    ? i.plugin.name
+    : i.sample
+      ? samplerSettings(i.sample).name
+      : i.synth
+        ? synthSettings(i.synth).name
+        : (presetFor(i.bank, i.program)?.name ?? '');
 
 /** the arrangement's zoom in px per beat, or 0 to fit the project to the window */
 export const arrangeZoom: Signal<number> = signal(0);

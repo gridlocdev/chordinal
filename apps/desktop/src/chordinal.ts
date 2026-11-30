@@ -15,7 +15,8 @@ import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { projectFolders } from './project-folders.ts';
-import { startShell } from './shell.ts';
+import { ROOT, startShell } from './shell.ts';
+import { vstHost } from './vst-host.ts';
 
 const DEFAULT_FOLDER = () => path.join(app.getPath('documents'), 'Chordinal');
 
@@ -128,6 +129,32 @@ startShell({
       });
       return canceled || !filePath ? '' : folders.grant(filePath);
     });
+
+    // VST3 plugins (PRD §19), each in its own helper process; their notices go to the page that opened them
+    const helper = app.isPackaged
+      ? path.join(process.resourcesPath, 'chordinal-vst-host')
+      : path.resolve(ROOT, '../vst-host/build/release/chordinal-vst-host');
+    let pluginPage: Electron.WebContents | null = null;
+    const plugins = vstHost(helper, (id, type, body) => {
+      if (pluginPage && !pluginPage.isDestroyed()) pluginPage.send('plugins:notice', id, type, body);
+    });
+    app.on('will-quit', () => plugins.closeAll());
+    ipc.handle('plugins:scan', () => plugins.scan());
+    ipc.handle(
+      'plugins:open',
+      (e, id: unknown, bundle: unknown, classId: unknown, rate: unknown, block: unknown) => {
+        if (pluginPage !== e.sender) {
+          plugins.closeAll(); // a new page (a reload) starts again
+          pluginPage = e.sender;
+          e.sender.once('destroyed', () => plugins.closeAll());
+        }
+        return plugins.open(String(id), String(bundle), String(classId), Number(rate), Number(block));
+      },
+    );
+    ipc.handle('plugins:call', (_e, id: unknown, type: unknown, body: unknown) =>
+      plugins.call(String(id), Number(type), body instanceof Uint8Array ? body : new Uint8Array()),
+    );
+    ipc.handle('plugins:close', (_e, id: unknown) => plugins.close(String(id)));
 
     ipc.on('doc:dirty', (e, on: unknown) => {
       const w = win(e);

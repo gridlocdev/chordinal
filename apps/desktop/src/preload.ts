@@ -14,6 +14,12 @@ ipcRenderer.on('soundfonts:progress', (_e, id: string, loaded: number, total: nu
 /** how the window is framed, from the main process (shell.ts): 'unified' on macOS, where the page's top row is the title bar */
 const chrome = process.argv.includes('--chordinal-chrome=unified') ? 'unified' : 'native';
 
+type PluginNotice = (id: string, type: number, body: Uint8Array) => void;
+const notices = new Set<PluginNotice>();
+ipcRenderer.on('plugins:notice', (_e, id: string, type: number, body: Uint8Array) =>
+  notices.forEach((fn) => fn(id, type, body)),
+);
+
 const bridge: ChordinalNative = {
   storage: {
     load: () => ipcRenderer.invoke('save:load'),
@@ -68,6 +74,16 @@ const bridge: ChordinalNative = {
     reveal: (dir) => ipcRenderer.invoke('folders:reveal', dir),
     pickOpen: () => ipcRenderer.invoke('folders:pickOpen'),
     pickSave: (name) => ipcRenderer.invoke('folders:pickSave', name),
+  },
+  plugins: {
+    scan: () => ipcRenderer.invoke('plugins:scan'),
+    open: (id, bundle, classId, rate, block) =>
+      ipcRenderer.invoke('plugins:open', id, bundle, classId, rate, block),
+    call: (id, type, body) => ipcRenderer.invoke('plugins:call', id, type, body),
+    close: (id) => ipcRenderer.invoke('plugins:close', id),
+    onNotice: (fn) => {
+      notices.add(fn);
+    },
   },
   window: {
     dirty: (on) => ipcRenderer.send('doc:dirty', on),

@@ -106,7 +106,7 @@ export type Automation = {
 
 /**
  * What a track plays: a SoundFont preset by its General MIDI bank and program, a synth or a sampler (PRD §13). A synth
- * or sampler track keeps a program too: what a MIDI export names, and what a build without them plays instead. `synth`
+ * or sampler track, and a plugin track (PRD §19), keeps a program too: what a MIDI export names, and what a build without them plays instead. `synth`
  * and `sample` are their settings as saved (`SynthSettings` and `SamplerSettings` in @chordinal/audio, which sits beside
  * this package): whatever plays or shows them reads them through `synthSettings` or `samplerSettings`, which fill in
  * what's missing. A track has one of them at most.
@@ -118,6 +118,9 @@ export interface TrackInstrument {
   sample?: object;
   /** a drum track's samples by key, each played in place of the kit's sound on its row: `{ "36": { name, file } }` */
   drumSamples?: object;
+  /** a VST3 plugin (PRD §19): its bundle's path, its class id, its name and vendor, and its state as base64, saved
+   * whenever it changes in the plugin's window */
+  plugin?: { bundle: string; id: string; name: string; vendor?: string; state?: string };
 }
 
 /** stepRows: the drum keys the step grid shows for the track (PRD §4.6); gridOctave and gridChromatic: the rows it

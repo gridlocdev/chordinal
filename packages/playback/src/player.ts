@@ -12,6 +12,7 @@ import { createSampler } from './sampler.ts';
 import { clipPlan, playClip } from './audio-clips.ts';
 import { withDrumRows } from './drum-rows.ts';
 import { createSynth } from './synth.ts';
+import { createPluginInstrument } from './plugin.ts';
 import type { PlayableInstrument } from './instruments.ts';
 import { createMixer, dbToGain } from './mixer.ts';
 import { beatToSeconds, bendCurve, readBend, secondsToBeat, tempoSteps } from '@chordinal/lib';
@@ -138,6 +139,7 @@ export function playProject(
     instrumentsOf.map((b, i) => {
       const strip = strips[i];
       if (!strip || 'audio' in b) return undefined;
+      if ('plugin' in b) return createPluginInstrument(b.trackId, strip.input);
       return 'sample' in b
         ? createSampler(b.sample, b.buffer, strip.input)
         : 'synth' in b

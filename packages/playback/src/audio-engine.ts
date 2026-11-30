@@ -41,6 +41,9 @@ export const audioEngine = {
   },
   /** the render under way, if any: live sound waits for it, since `context` is the offline one meanwhile */
   rendering: null as Promise<AudioBuffer> | null,
+  /** what an offline render waits for at its start and at each pause, given the time it plays to next: a plugin
+   * rendering its stretch (plugin.ts). Emptied when the render ends. */
+  renderSteps: new Set<(until: number) => Promise<void>>(),
 
   /**
    * Renders sound offline, faster than it would play. While it renders, `context` and `output` are an offline
@@ -74,23 +77,31 @@ export const audioEngine = {
       await prepareEffects(off);
       let failed: unknown = null;
       const tick = start();
-      for (const t of renderPauses(seconds, rate, step))
+      const pauses = renderPauses(seconds, rate, step);
+      const stepTo = async (until: number) => {
+        for (const s of [...this.renderSteps]) await s(until);
+      };
+      await stepTo(pauses[0] ?? seconds);
+      pauses.forEach((t, i) =>
         off
           .suspend(t)
-          .then(() => {
+          .then(async () => {
             try {
               tick();
+              await stepTo(pauses[i + 1] ?? seconds);
             } finally {
               void off.resume();
             }
           })
           .catch((e: unknown) => {
             failed ??= e;
-          });
+          }),
+      );
       const buffer = await off.startRendering();
       if (failed) throw failed;
       return buffer;
     } finally {
+      this.renderSteps.clear();
       ctx = liveCtx;
       master = liveMaster;
       meter = liveMeter;

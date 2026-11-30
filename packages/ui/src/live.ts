@@ -13,13 +13,16 @@ import {
   createInstrument,
   createSampler,
   createSynth,
+  createPluginInstrument,
   effectChain,
+  openPlugin,
+  pluginsAvailable,
   prepareEffects,
   withDrumRows,
 } from '@chordinal/playback';
 import { presetFor } from '@chordinal/playback';
 import { audioEngine } from '@chordinal/playback';
-import type { EffectChain, Instrument } from '@chordinal/playback';
+import type { EffectChain, Instrument, PluginSettings } from '@chordinal/playback';
 import {
   drumSamples,
   samplerSettings,
@@ -158,8 +161,12 @@ function liveSound(
 ):
   | { key: string; sample: SamplerSettings }
   | { key: string; synth: SynthSettings }
+  | { key: string; plugin: PluginSettings; trackId: string }
   | { key: string; entry: LibraryPreset; rows: [number, DrumSample][] }
   | null {
+  const plugin = track?.instrument.plugin;
+  if (track && plugin && pluginsAvailable())
+    return { key: `plugin:${track.id}:${plugin.bundle}:${plugin.id}`, plugin, trackId: track.id };
   if (track?.instrument.sample) {
     const sample = samplerSettings(track.instrument.sample);
     return { key: `sample:${projectName.value}:${JSON.stringify(sample)}`, sample };
@@ -217,6 +224,14 @@ const loadSampler = (sample: SamplerSettings): Promise<void> =>
     const buffer = await readSample(sample.file);
     while (audioEngine.rendering) await audioEngine.rendering.catch(() => {});
     return createSampler(sample, buffer, into);
+  });
+
+// the plugin keeps running while the track plays it: musical typing plays into the same one as Play
+const loadPlugin = (trackId: string, plugin: PluginSettings): Promise<void> =>
+  load(plugin.name, async (into) => {
+    await openPlugin(trackId, plugin, audioEngine.context.sampleRate);
+    while (audioEngine.rendering) await audioEngine.rendering.catch(() => {});
+    return createPluginInstrument(trackId, into);
   });
 
 const loadSynth = (synth: SynthSettings): Promise<void> =>
@@ -396,11 +411,13 @@ export function startLive(): void {
     const sound = liveSound(selectedTrack.value);
     if (!sound || sound.key === last) return;
     last = sound.key;
-    void ('sample' in sound
-      ? loadSampler(sound.sample)
-      : 'synth' in sound
-        ? loadSynth(sound.synth)
-        : loadPreset(sound.entry, sound.rows));
+    void ('plugin' in sound
+      ? loadPlugin(sound.trackId, sound.plugin)
+      : 'sample' in sound
+        ? loadSampler(sound.sample)
+        : 'synth' in sound
+          ? loadSynth(sound.synth)
+          : loadPreset(sound.entry, sound.rows));
   });
   void liveInput();
   effect(() => {

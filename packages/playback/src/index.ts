@@ -7,6 +7,7 @@ export { decodeSample, loadInstruments, presetFor } from './instruments.ts';
 export type {
   LoadedAudio,
   LoadedInstrument,
+  LoadedPlugin,
   LoadedPreset,
   LoadedSample,
   LoadedSynth,
@@ -27,6 +28,15 @@ export { createInstrument, findPreset, loadSoundFont, trimFonts, voicesIn } from
 export type { Instrument, LoadedFont, NoteOptions, SoundFontInstrument, Voice } from './soundfont.ts';
 export { SAMPLER_VOICES, createSampler } from './sampler.ts';
 export { SYNTH_VOICES, createSynth } from './synth.ts';
+export {
+  createPluginInstrument,
+  keepPlugins,
+  openPlugin,
+  pluginOf,
+  pluginsAvailable,
+  setPluginBridge,
+} from './plugin.ts';
+export type { PluginBridge, PluginSession, PluginSettings } from './plugin.ts';
 export { startTicker } from './ticker.ts';
 export { withDrumRows } from './drum-rows.ts';
 export type { LoadedRow } from './drum-rows.ts';

@@ -13,6 +13,7 @@ just build              # bundle apps/web/src/main.tsx into apps/web/dist/
 just run-desktop        # build, then run Chordinal in its own window
 just run-desktop-watch  # rebuild on every change and reload the window
 just install-desktop    # install it as an app: ~/Applications/Chordinal.app on macOS
+just vst-host           # macOS: fetch Steinberg's VST3 SDK and build the plugin helper (debug: just vst-host debug)
 ```
 
 `just build`, `just run-desktop`, `just run-desktop-watch` and `just install-desktop` install the dependencies first if anything is missing. `dist/` is ignored by git.
@@ -104,6 +105,14 @@ Two flags help while working on it:
   bytes, then run `exportAudio`, press Export in the dialog and read the WAV it was given. Stems go
   through `file:chooseFolder` and `file:writeInFolder`; stub those the same way. The audio export
   renders offline, so it works with the audio muted.
+
+### VST3 plugins
+
+On macOS the desktop app plays VST3 instrument plugins (PRD §19) through `chordinal-vst-host`, a helper in `apps/vst-host/` that runs one plugin per process. `just vst-host` clones Steinberg's VST3 SDK (MIT) at a pinned tag into `apps/vst-host/vst3sdk/` (git-ignored) and builds the helper with Xcode's clang into `apps/vst-host/build/release/`, where `just run-desktop` finds it; `just vst-host debug` builds one with AddressSanitizer and UBSan into `build/debug/`. Without the helper, **Use a Plugin…** lists nothing.
+
+`test/electron/vst-host.test.js` drives the helper as the app does: it lists a bundle's plugins, plays a note and checks it sounds, round-trips the state, and runs a sine through an effect. It uses Surge XT (free, from surge-synthesizer.github.io) when it's installed, or the bundles in `CHORDINAL_TEST_VST3` and `CHORDINAL_TEST_VST3_FX`, and skips otherwise. It never opens a plugin's window.
+
+Release builds don't carry the helper yet, so plugins play only when Chordinal runs from a checkout with the helper built.
 
 ### Release builds
 

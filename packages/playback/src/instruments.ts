@@ -16,6 +16,7 @@ import { loadSoundFont, findPreset, type LoadedFont } from './soundfont.ts';
 import { audioEngine } from './audio-engine.ts';
 import { prepareEffects } from './effects.ts';
 import type { LoadedRow } from './drum-rows.ts';
+import { openPlugin, type PluginSettings } from './plugin.ts';
 
 /** the library's preset for a bank and program: that one, or the same program on any bank of its kind, or the first */
 export function presetFor(bank: number, program: number): LibraryPreset | undefined {
@@ -53,15 +54,22 @@ export interface LoadedAudio {
   audio: ReadonlyMap<string, AudioBuffer | null>;
 }
 
+/** a track's VST3 plugin (PRD §19), running: what playProject plays it by is the track's id */
+export interface LoadedPlugin {
+  plugin: PluginSettings;
+  trackId: string;
+}
+
 /** a track's instrument, loaded */
-export type LoadedInstrument = LoadedPreset | LoadedSynth | LoadedSample | LoadedAudio;
+export type LoadedInstrument = LoadedPreset | LoadedSynth | LoadedSample | LoadedAudio | LoadedPlugin;
 
 /** what playProject plays a track with: a font and its preset, a synth's settings, or a sampler's and its audio */
 export type PlayableInstrument =
   | { font: LoadedFont; preset: Sf2Preset; rows?: readonly LoadedRow[] }
   | { synth: unknown }
   | { sample: unknown; buffer: AudioBuffer | null }
-  | LoadedAudio;
+  | LoadedAudio
+  | LoadedPlugin;
 
 /** a sample file's or an audio clip's file's audio, from the project it's in: null when it can't be read */
 export type SampleReader = (file: string) => Promise<AudioBuffer | null>;
@@ -77,17 +85,37 @@ export const decodeSample = (bytes: ArrayBuffer): Promise<AudioBuffer> =>
  */
 export async function loadInstruments(
   tracks: {
+    id?: string;
     kind?: 'audio';
     audio?: readonly { file: string }[];
-    instrument: { bank: number; program: number; synth?: object; sample?: object; drumSamples?: object };
+    instrument: {
+      bank: number;
+      program: number;
+      synth?: object;
+      sample?: object;
+      drumSamples?: object;
+      plugin?: PluginSettings;
+    };
   }[],
   onStatus: (text: string) => void = () => {},
   readSample: SampleReader = () => Promise.resolve(null),
   readAudio: SampleReader = () => Promise.resolve(null),
 ): Promise<LoadedInstrument[]> {
   const isAudio = (t: { kind?: 'audio' }) => t.kind === 'audio';
-  const entries = tracks.map((t) => {
-    if (isAudio(t) || t.instrument.synth || t.instrument.sample) return null;
+  // a plugin plays where plugins can (the desktop app); elsewhere its track plays its program from the library
+  const plugins = await Promise.all(
+    tracks.map(async (t) => {
+      const p = !isAudio(t) && t.id ? t.instrument.plugin : undefined;
+      if (!p || !t.id) return null;
+      onStatus(`Starting ${p.name}…`);
+      return openPlugin(t.id, p, audioEngine.context.sampleRate).then(
+        () => ({ plugin: p, trackId: t.id! }),
+        () => null,
+      );
+    }),
+  );
+  const entries = tracks.map((t, i) => {
+    if (isAudio(t) || t.instrument.synth || t.instrument.sample || plugins[i]) return null;
     const entry = presetFor(t.instrument.bank, t.instrument.program);
     if (!entry) throw new Error('the SoundFont library has no presets');
     return entry;
@@ -141,6 +169,8 @@ export async function loadInstruments(
   await prepareEffects(audioEngine.context); // the effects' worklets, so the track effects can play
   return entries.map((entry, i): LoadedInstrument => {
     const t = tracks[i]!;
+    const plugin = plugins[i];
+    if (plugin) return plugin;
     if (isAudio(t))
       return { audio: new Map((t.audio ?? []).map((c) => [c.file, audio.get(c.file) ?? null])) };
     const sampler = samples[i];

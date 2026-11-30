@@ -20,6 +20,8 @@ import { instrumentName } from '../tracks.ts';
 import { renameSynth, resetSynth, setSynthValue, synthOf, useSynth } from '../synth-edit.ts';
 import { loadSample, renameSample, samplerOf, setSampleValue } from '../sample-edit.ts';
 import { rgba } from './canvas.ts';
+import { pluginsAvailable } from '@chordinal/playback';
+import { findPlugins, installedPlugins, openPluginWindow, stopUsingPlugin, usePlugin } from '../plugins.ts';
 
 const STEPS = 1000; // a slider's steps from one end to the other
 
@@ -110,6 +112,61 @@ function Sections<S extends object>({ sections, values, start, set }: SectionsPr
   );
 }
 
+/** a list of the instrument plugins installed, to put one on the track (PRD §19); only in the desktop app */
+function UsePlugin({ track }: { track: Track }) {
+  if (!pluginsAvailable()) return null;
+  const found = installedPlugins.value?.filter((p) => p.instrument);
+  if (!found)
+    return (
+      <button type="button" onClick={() => void findPlugins()}>
+        Use a Plugin…
+      </button>
+    );
+  if (!found.length) return <p>No VST3 instrument plugins are installed.</p>;
+  return (
+    <select
+      aria-label="Instrument plugin"
+      value=""
+      onChange={(e) => {
+        const p = found[Number(e.currentTarget.value)];
+        if (p) void usePlugin(track.id, p);
+      }}
+    >
+      <option value="" disabled>
+        Use a Plugin…
+      </option>
+      {found.map((p, i) => (
+        <option value={i}>
+          {p.name} ({p.vendor})
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** a track playing a plugin: its name, its window, and going back to the sound library */
+function PluginSound({ track, plugin }: { track: Track; plugin: { name: string; vendor?: string } }) {
+  const here = pluginsAvailable();
+  return (
+    <div class="hint sound-plugin" role="region" aria-label={`${track.name} plugin`}>
+      <p>
+        {track.name} plays the plugin <strong>{plugin.name}</strong>
+        {plugin.vendor ? ` by ${plugin.vendor}` : ''}.
+        {!here &&
+          ` Plugins play in the desktop app; here it plays ${instrumentName({ ...track.instrument, plugin: undefined })}.`}
+      </p>
+      {here && (
+        <button type="button" onClick={() => void openPluginWindow(track.id)}>
+          Open Plugin Window
+        </button>
+      )}
+      <button type="button" onClick={() => stopUsingPlugin(track.id)}>
+        Use the Sound Library
+      </button>
+    </div>
+  );
+}
+
 /** a button that picks an audio file and puts it on the track as a sampler */
 function LoadSample({ track, label }: { track: Track; label: string }) {
   return (
@@ -132,6 +189,7 @@ function LoadSample({ track, label }: { track: Track; label: string }) {
 export function Sound() {
   const track = selectedTrack.value;
   if (!track) return <div class="hint">Select a track to set its sound.</div>;
+  if (track.instrument.plugin) return <PluginSound track={track} plugin={track.instrument.plugin} />;
   const sample = samplerOf(track);
   if (sample)
     return (
@@ -177,6 +235,7 @@ export function Sound() {
             </p>
             <button onClick={() => useSynth(track.id)}>Use a Synth</button>
             <LoadSample track={track} label="Load a Sample…" />
+            <UsePlugin track={track} />
           </>
         )}
       </div>

@@ -46,6 +46,7 @@ export {
   typedRange,
 } from './live.ts';
 export type { PlayedKey } from './live.ts';
+export { startPlugins } from './plugins.ts';
 export { editMenu, startMenus, trackMenu, transportMenu, viewMenu } from './menu-bar.ts';
 export type { Menu } from './menu-bar.ts';
 export { dropMidi, importMidi, isMidi, openMidi } from './midi-import.ts';

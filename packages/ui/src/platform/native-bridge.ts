@@ -40,6 +40,17 @@ export interface NativeMenuItem {
   submenu?: NativeMenuItem[];
 }
 
+/** a VST3 plugin installed on this Mac: its bundle, its class id in it, and what it says of itself */
+export interface NativePlugin {
+  bundle: string;
+  id: string;
+  name: string;
+  vendor: string;
+  version: string;
+  subCategories: string;
+  instrument: boolean;
+}
+
 export interface ChordinalNative {
   /** the app's settings, kept in a file in the app's data folder */
   storage: {
@@ -102,6 +113,18 @@ export interface ChordinalNative {
     /** the folder picked, or '' when cancelled */
     pickOpen(): Promise<string>;
     pickSave(name: string): Promise<string>;
+  };
+  /** VST3 plugins (PRD §19), each run in its own helper process under an id the page picks */
+  plugins: {
+    /** every plugin installed on this Mac */
+    scan(): Promise<NativePlugin[]>;
+    /** starts one; resolves to what it says of itself (JSON) */
+    open(id: string, bundle: string, classId: string, rate: number, block: number): Promise<string>;
+    /** sends it a request frame and resolves to its reply */
+    call(id: string, type: number, body: Uint8Array): Promise<{ type: number; body: Uint8Array }>;
+    close(id: string): Promise<void>;
+    /** told of a plugin's notices: a setting moved in its window, its state changed, its window closed, it stopped */
+    onNotice(fn: (id: string, type: number, body: Uint8Array) => void): void;
   };
   /** the window: whether it has unsaved changes, its close question, and how it's framed */
   window: {
