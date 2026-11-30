@@ -195,6 +195,17 @@ setup:
 soundfonts *ids:
     bash tools/fetch-soundfonts.sh "$@"
 
+# Fetch Steinberg's VST3 SDK (MIT) into apps/vst-host/vst3sdk, pinned to the tag the helper is built against.
+[group('housekeeping')]
+vst-sdk:
+    @[ -d apps/vst-host/vst3sdk/pluginterfaces ] || git clone --branch v3.8.1_build_84 --depth 1 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git apps/vst-host/vst3sdk
+
+# e.g. just vst-host · just vst-host debug
+# Build chordinal-vst-host, the helper that runs VST3 plugins for the desktop app (macOS; debug adds sanitizers).
+[group('build')]
+vst-host mode='release': vst-sdk
+    bash apps/vst-host/build.sh {{mode}}
+
 # Remove build output.
 [group('housekeeping')]
 clean:

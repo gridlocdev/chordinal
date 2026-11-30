@@ -1,5 +1,9 @@
 # Credits
 
+## Code
+
+- [VST3 SDK](https://github.com/steinbergmedia/vst3sdk) by Steinberg Media Technologies GmbH, MIT license. `just vst-host` downloads it to build the plugin helper. VST is a registered trademark of Steinberg Media Technologies GmbH.
+
 ## Sound libraries
 
 | Library | By | License |

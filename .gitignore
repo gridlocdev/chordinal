@@ -29,3 +29,6 @@ release/
 
 # the browser scenarios' screenshots and traces; `just e2e` and `just drive` make them
 .e2e-results/
+
+# Steinberg's VST3 SDK (MIT, ~250 MB); `just vst-sdk` fetches it, and `just vst-host` builds the helper into apps/vst-host/build/
+apps/vst-host/vst3sdk/
