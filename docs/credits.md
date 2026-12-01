@@ -12,4 +12,4 @@
 | FluidR3_GM | Frank Wen | MIT |
 | MuseScore_General 0.2 | Frank Wen, Michael Cowgill and S. Christian Collins | MIT |
 
-The app comes with GeneralUser GS and downloads the others when you press **Download** in the Sounds tab. They aren't stored in the repository: `just soundfonts` downloads them, each with its license.
+The app comes with GeneralUser GS and downloads the others when you press **Download** in the Instruments tab. They aren't stored in the repository: `just soundfonts` downloads them, each with its license.

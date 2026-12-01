@@ -1,4 +1,4 @@
-// Setting the selected track's synth from the Sound tab (Chordinal PRD §13). Each change is an edit, and a slider
+// Setting the selected track's synth from the Tweak tab (Chordinal PRD §13). Each change is an edit, and a slider
 // dragged is one undo step.
 import { DEFAULT_SYNTH, synthSettings, withSynthValue, type SynthSettings } from '@chordinal/audio';
 import { updateTrack } from '@chordinal/daw';

@@ -78,7 +78,7 @@ Plain keys (Space, `Q`, `R`, the arrows) wait while a text field has the focus, 
 | Piano Roll | `⌘1` | `Ctrl+1` | Show the piano roll in the editor. |
 | Mixer | `⌘2` | `Ctrl+2` | Show the mixer in the editor. |
 | Step Grid | `⌘3` | `Ctrl+3` | Show the step grid in the editor. The selected clip's track opens its clips there from then on. |
-| Sound | `⌘4` | `Ctrl+4` | Show the selected track's sound in the side panel: its synth or sampler settings, or the plugin it plays. |
+| Tweak | `⌘4` | `Ctrl+4` | Show the side panel's Tweak tab, to adjust the selected track's instrument: its synth or sampler settings, or the plugin it plays. |
 | Zoom In | `⌘=` (or `⌘+`) | `Ctrl+=` (or `Ctrl++`) | Show less time, larger. |
 | Zoom Out | `⌘-` | `Ctrl+-` | Show more time, smaller. |
 | Zoom to Fit | `⌘0` | `Ctrl+0` | Fit the whole project in the arrangement. |
@@ -145,5 +145,5 @@ Plain keys (Space, `Q`, `R`, the arrows) wait while a text field has the focus, 
 | Set an audio clip's gain | right-click it ▸ **Gain** (desktop app) |
 | Record onto an audio track; hear the microphone through it | select the audio track and press **●** (or `R`), again to stop; its header's **I** button turns monitoring on and off |
 | Play a sample on a drum row | drop a WAV, AIFF or MP3 on the row in the step grid; right-click the row (desktop app) to load or remove one |
-| Put an instrument on a track | double-click it in the browser's **Sounds** tab, or drag it onto the track |
+| Put an instrument on a track | double-click it in the browser's **Instruments** tab, or drag it onto the track |
 | Play notes from a MIDI keyboard | plug it in; its sustain pedal works too |

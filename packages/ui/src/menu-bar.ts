@@ -111,7 +111,7 @@ export const viewMenu = (first: MenuEntry[] = []): Menu => ({
     item('roll'),
     item('mixer'),
     item('stepGrid'),
-    item('sound'),
+    item('tweak'),
     '-',
     item('zoomIn'),
     item('zoomOut'),

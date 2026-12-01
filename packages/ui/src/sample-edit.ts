@@ -1,4 +1,4 @@
-// A track's sampler (Chordinal PRD §14): an audio file dropped on its header, or loaded from the Sound tab, is copied
+// A track's sampler (Chordinal PRD §14): an audio file dropped on its header, or loaded from the Tweak tab, is copied
 // into the project's samples/ folder (sample-files.ts) and played across the keys from its root key, which is guessed
 // from its pitch. Each change is an edit, and a slider dragged is one undo step, as the synth's are (synth-edit.ts).
 import {

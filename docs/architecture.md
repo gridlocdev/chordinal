@@ -47,7 +47,7 @@ Chordinal's window has a transport bar at the top, a browser on the left (instru
 | `packages/audio/src/soundfont-libraries-data.ts` | the libraries: id, name, folder and license |
 | `packages/audio/src/soundfont-catalog-data.ts` | generated list of every library's files and presets, so the menu doesn't need the files up front (`just catalog`) |
 | `packages/audio/src/chip-instruments-data.ts` | the chip instruments and kits (waves, layers, envelopes, filters), their banks, and the one each part falls back to; `soundfont.ts` builds them for the url `chip:` and every library lists them |
-| `packages/audio/src/soundfont-library.ts` | the library in use, switched in the browser's Sounds tab; projects load their instruments from it |
+| `packages/audio/src/soundfont-library.ts` | the library in use, switched in the browser's Instruments tab; projects load their instruments from it |
 | `packages/daw/src/project.ts` | the project model (see [the format](#project-files)) and its edits as pure functions returning a new project: tracks, clips, patterns, the mixer |
 | `packages/daw/src/timeline.ts` | the timeline's edits: the base tempo and meter, tempo and meter changes, the loop, markers, and inserting and deleting time across everything at once |
 | `packages/daw/src/note-edits.ts` | edits to a list of notes: quantize, humanize, scale, reverse |
@@ -75,7 +75,7 @@ Chordinal's window has a transport bar at the top, a browser on the left (instru
 | `packages/ui/src/components/ExportDialog.tsx` | the Export dialog: range, mix or stems, normalize, tail |
 | `packages/ui/src/recording.ts` | recording → MIDI: recording a take into a new clip on the selected track, dropped audio files and kept takes read the same way, keeping takes beside the project |
 | `packages/ui/src/live.ts` | musical typing (while the piano roll has the focus, `focus.ts`) and MIDI input playing the selected track's instrument |
-| `packages/ui/src/libraries.ts` | the SoundFont library in use (an installed one while the picked one isn't) and downloading the others from the Sounds tab |
+| `packages/ui/src/libraries.ts` | the SoundFont library in use (an installed one while the picked one isn't) and downloading the others from the Instruments tab |
 | `packages/ui/src/commands/{shortcut,catalog}.ts` | the command catalog: `CommandCatalog` holds every command once (title, group, description, shortcut, when it can run), matches key presses (Cmd keys are the native menu bar's on the desktop, plain keys the page's, and text fields keep their own editing keys), keeps the recent commands for ⌘K, searches them, and turns one into a menu item; `parseShortcut` and `formatShortcut` read and print the `mod+shift+s` notation |
 | `packages/ui/src/commands.ts` | the app's commands in that catalog, and the gate that holds them while a dialog is open; `menu-bar.ts` builds the Edit, Track, Transport and View menus from them and keeps the bar current, `keys.ts` hands key presses to the catalog |
 | `packages/ui/src/components/{CommandMenu,ShortcutsDialog}.tsx` | ⌘K, which finds and runs any command by name, and the Keyboard Shortcuts window (⌘/), both built from the catalog; `docs/controls.md` is checked against it by `apps/web/test/controls.test.ts` |

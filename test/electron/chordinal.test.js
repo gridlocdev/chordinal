@@ -264,8 +264,8 @@ test('the track headers and the browser: a header\'s double-click, + Drums, the 
         assert.equal(await page.getByRole('group', { name: / track$/ }).count(), 3);
 
         // §7.1: the tabs
-        // the Sounds tab lists the instruments, the synths by group and the kits in one list
-        await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Sounds', exact: true }).click();
+        // the Instruments tab lists the instruments, the synths by group and the kits in one list
+        await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Instruments', exact: true }).click();
         await page.getByRole('region', { name: 'Browser' }).getByRole('heading', { name: 'Piano', exact: true }).waitFor();
         await page.getByRole('region', { name: 'Browser' }).getByRole('heading', { name: 'Synths: Bass', exact: true }).waitFor();
         assert.ok(await page.getByRole('region', { name: 'Browser' }).getByText(/^Standard/).count() > 0, 'the kits are listed');

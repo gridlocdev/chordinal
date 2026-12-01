@@ -952,15 +952,15 @@ export const catalog = new CommandCatalog([
     keywords: 'drums beats sequencer',
   },
   {
-    id: 'sound',
+    id: 'tweak',
     group: 'View',
-    title: 'Sound',
+    title: 'Tweak',
     shortcut: 'mod+4',
-    run: () => setSettings({ browserOpen: true, browserTab: 'sound' }),
-    checked: () => settings.value.browserOpen && settings.value.browserTab === 'sound',
+    run: () => setSettings({ browserOpen: true, browserTab: 'tweak' }),
+    checked: () => settings.value.browserOpen && settings.value.browserTab === 'tweak',
     description:
-      "Show the selected track's sound in the side panel: its synth or sampler settings, or the plugin it plays.",
-    keywords: 'synth oscillator filter envelope lfo',
+      "Show the side panel's Tweak tab, to adjust the selected track's instrument: its synth or sampler settings, or the plugin it plays.",
+    keywords: 'sound synth oscillator filter envelope lfo sampler plugin',
   },
   {
     id: 'zoomIn',

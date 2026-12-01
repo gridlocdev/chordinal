@@ -1,4 +1,4 @@
-// The Sound tab's controls for a synth (Chordinal PRD §13), as data: what each one sets, its range and how its slider
+// The Tweak tab's controls for a synth (Chordinal PRD §13), as data: what each one sets, its range and how its slider
 // moves over it, and how its value reads. Pure, so the panel only draws them and the tests check them in Node.
 import { noteName } from '@chordinal/lib';
 import { synthSettings, type SynthSettings } from './synth-settings.ts';
@@ -81,7 +81,7 @@ export const envelope = <S = SynthSettings>(at: string): SynthNumberControl<S>[]
 
 const toVolume = (s: SynthSettings) => s.lfo.target === 'volume';
 
-/** the Sound tab's sections, in the order a sound flows through the synth */
+/** the Tweak tab's sections, in the order a sound flows through the synth */
 export const SYNTH_SECTIONS: readonly SynthSection[] = [
   oscillator(1),
   oscillator(2),

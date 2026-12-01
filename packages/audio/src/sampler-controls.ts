@@ -1,8 +1,8 @@
-// The Sound tab's controls for a sampler (Chordinal PRD §14), as data, in the shape of the synth's (synth-controls.ts).
+// The Tweak tab's controls for a sampler (Chordinal PRD §14), as data, in the shape of the synth's (synth-controls.ts).
 import { envelope, num, withValue, type SynthSection } from './synth-controls.ts';
 import { samplerSettings, type SamplerSettings } from './sampler-settings.ts';
 
-/** the Sound tab's sections for a sampler */
+/** the Tweak tab's sections for a sampler */
 export const SAMPLER_SECTIONS: readonly SynthSection<SamplerSettings>[] = [
   {
     title: 'Sample',

@@ -12,7 +12,7 @@ import {
 
 const controls = SYNTH_SECTIONS.flatMap((s) => s.controls);
 
-test("every Sound tab control sets a setting the synth has, and a slider's place and value go both ways", () => {
+test("every Tweak tab control sets a setting the synth has, and a slider's place and value go both ways", () => {
   for (const c of controls) {
     assert.notEqual(synthValue(DEFAULT_SYNTH, c.path), undefined, c.path);
     if (c.kind !== 'number') continue;

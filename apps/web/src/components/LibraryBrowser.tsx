@@ -1,6 +1,6 @@
-// The side panel's browser (Chordinal PRD §7), in four tabs: Sound, the selected track's sound (§13, §14, §19); Sounds, the
+// The side panel's browser (Chordinal PRD §7), in four tabs: Instruments, the
 // instrument plugins, the instruments by General MIDI family, the synth's presets (§13) and the drum kits in one list
-// with a search field; Effects, the track effects (§15.5); and Files, the projects (Open Recent and those in
+// with a search field; Tweak, the selected track's instrument (§13, §14, §19); Effects, the track effects (§15.5); and Files, the projects (Open Recent and those in
 // Documents/Chordinal/) and the open project's recorded takes (§9.3). Click a sound to hear it, double-click to put it
 // on the selected track, or drag it onto a track. Click a take to read it onto the selected track at the playhead, or
 // drag it onto a track.
@@ -31,8 +31,8 @@ import { recent, openRecent } from '../files.ts';
 import { instrumentGroups, kits } from '../rack.ts';
 
 const TABS: [BrowserTab, string][] = [
-  ['sound', 'Sound'],
-  ['sounds', 'Sounds'],
+  ['instruments', 'Instruments'],
+  ['tweak', 'Tweak'],
   ['effects', 'Effects'],
   ['files', 'Files'],
 ];
@@ -378,7 +378,9 @@ function Files() {
 }
 
 export function LibraryBrowser() {
-  const tab = TABS.some(([id]) => id === settings.value.browserTab) ? settings.value.browserTab : 'sounds';
+  const tab = TABS.some(([id]) => id === settings.value.browserTab)
+    ? settings.value.browserTab
+    : 'instruments';
   return (
     <div class="browser" role="region" aria-label="Browser" onPointerDown={() => (focus.value = 'browser')}>
       <div class="tabs">
@@ -388,7 +390,7 @@ export function LibraryBrowser() {
           </button>
         ))}
       </div>
-      {tab === 'sound' ? (
+      {tab === 'tweak' ? (
         <Sound />
       ) : tab === 'files' ? (
         <Files />

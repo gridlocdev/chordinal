@@ -47,12 +47,14 @@ test.describe('Projects', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a synth from the Sounds tab plays on a track, and comes back after a reload', async ({ page }) => {
+  test('a synth from the Instruments tab plays on a track, and comes back after a reload', async ({
+    page,
+  }) => {
     const errors = watchErrors(page);
     await openApp(page);
     await trackHeader(page, 'Grand Piano').click();
     const browser = page.getByRole('region', { name: 'Browser' });
-    await browser.getByRole('button', { name: 'Sounds', exact: true }).click();
+    await browser.getByRole('button', { name: 'Instruments', exact: true }).click();
     // the synth comes after the sound-library instrument of the same name, under Synths: Pad
     await browser.getByText('Warm Pad', { exact: true }).last().dblclick();
     await expect(trackHeader(page, 'Grand Piano').getByTitle('Instrument')).toHaveText('Warm Pad');
@@ -75,7 +77,7 @@ test.describe('Projects', () => {
     await trackHeader(page, 'Grand Piano').click();
     await page
       .getByRole('region', { name: 'Browser' })
-      .getByRole('button', { name: 'Sounds', exact: true })
+      .getByRole('button', { name: 'Instruments', exact: true })
       .click();
     await page
       .getByRole('region', { name: 'Browser' })
@@ -86,7 +88,7 @@ test.describe('Projects', () => {
     expect(errors).toEqual([]);
   });
 
-  test("the side panel's Sound tab puts a synth on a track and sets it, and undo takes a slider's drag back in one step", async ({
+  test("the side panel's Tweak tab puts a synth on a track and sets it, and undo takes a slider's drag back in one step", async ({
     page,
   }) => {
     const errors = watchErrors(page);

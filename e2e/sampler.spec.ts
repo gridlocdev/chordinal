@@ -1,6 +1,6 @@
 // The sampler (PRD §14): an audio file played across the keys. Rendered through a real offline audio context in
 // Chromium (its pitch from the root key, a one-shot playing through note-off, a loop held while the key is), and put
-// on a track from the Sound tab, saved with its file and reopened. A drum row plays a sample in place of the kit's sound.
+// on a track from the Tweak tab, saved with its file and reopened. A drum row plays a sample in place of the kit's sound.
 import path from 'node:path';
 import { build } from 'esbuild';
 import type { Page } from '@playwright/test';
@@ -253,7 +253,7 @@ test.describe('The sampler', () => {
     expect(hz.hz).toBeLessThan(450);
   });
 
-  test('the Sound tab loads a sample onto a track, guesses its root key, and saves its file with the project', async ({
+  test('the Tweak tab loads a sample onto a track, guesses its root key, and saves its file with the project', async ({
     page,
   }) => {
     const errors = watchErrors(page);
@@ -445,10 +445,10 @@ test.describe('The sampler', () => {
     expect(saved.tracks.find((t) => t.name === 'Drums')?.instrument.drumSamples).toEqual({
       36: { name: 'boom', file: 'boom.wav' },
     });
-    // a kit from the Sounds tab keeps the row's sample
+    // a kit from the Instruments tab keeps the row's sample
     await page
       .getByRole('region', { name: 'Browser' })
-      .getByRole('button', { name: 'Sounds', exact: true })
+      .getByRole('button', { name: 'Instruments', exact: true })
       .click();
     await page.getByRole('region', { name: 'Browser' }).getByText('Standard 2', { exact: true }).dblclick();
     await page.evaluate(() => (window as unknown as { notices: string[] }).notices.splice(0));

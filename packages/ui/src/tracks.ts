@@ -86,7 +86,7 @@ export function addNewTrack({
     return addTrack(p, t, at || p.tracks.length);
   });
   selected.value = id;
-  if (!instrument) setSettings({ browserTab: 'sounds', browserOpen: true });
+  if (!instrument) setSettings({ browserTab: 'instruments', browserOpen: true });
   return id;
 }
 
@@ -99,10 +99,10 @@ export const assignPreset = (trackId: string, instrument: InstrumentRef): void =
     return updateTrack(p, trackId, { instrument: kit && rows ? { ...next, drumSamples: rows } : next });
   });
 
-/** selects a track and opens the Sounds tab, to pick a sound for it */
+/** selects a track and opens the Instruments tab, to pick an instrument for it */
 export function chooseInstrument(trackId: string | null): void {
   selected.value = trackId;
-  setSettings({ browserTab: 'sounds', browserOpen: true });
+  setSettings({ browserTab: 'instruments', browserOpen: true });
 }
 
 export async function renameTrack(trackId: string | null): Promise<void> {

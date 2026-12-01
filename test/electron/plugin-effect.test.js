@@ -1,5 +1,5 @@
 // VST3 plugins in the app (Chordinal PRD §19), run headless against Surge XT when it's installed: as a track's
-// instrument, picked in the side panel's Sound tab, it plays the track's notes into an export; as an effect in a track's strip
+// instrument, picked in the side panel's Tweak tab, it plays the track's notes into an export; as an effect in a track's strip
 // (§19.8), added from + Effect, it changes the exported sound, and the export still starts on the beat, its delay trimmed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -93,10 +93,10 @@ async function withApp(fn)
     }
 }
 
-test('an instrument plugin picked in the side panel’s Sound tab plays the track\'s note into an export', { skip: skip(SYNTH), timeout: 120000 }, ()=> withApp(async (page, exportWav)=>
+test('an instrument plugin picked in the side panel’s Tweak tab plays the track\'s note into an export', { skip: skip(SYNTH), timeout: 120000 }, ()=> withApp(async (page, exportWav)=>
 {
     const library = await exportWav();
-    await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Sound', exact: true }).click();
+    await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Tweak', exact: true }).click();
     // the plugins may have been looked for already, when the Instruments tab showed
     const look = page.getByRole('button', { name: 'Use a Plugin…' });
     if (await look.count()) await look.click();
@@ -112,7 +112,7 @@ test('an instrument plugin picked in the side panel’s Sound tab plays the trac
 test('an instrument plugin in the Sounds browser is heard on a click and put on the track on a double-click', { skip: skip(SYNTH), timeout: 120000 }, ()=> withApp(async (page)=>
 {
     const browser = page.getByRole('region', { name: 'Browser' });
-    await browser.getByRole('button', { name: 'Sounds', exact: true }).click();
+    await browser.getByRole('button', { name: 'Instruments', exact: true }).click();
     await browser.getByRole('heading', { name: 'Plugins' }).waitFor();
     const synth = browser.getByText('Surge XT', { exact: true });
     await synth.click();

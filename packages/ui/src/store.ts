@@ -13,7 +13,7 @@ import type { History, Project, Track } from '@chordinal/daw';
 // ── settings, saved between runs ─────────────────────────────────────────────────────────────────────────────────────
 
 /** Chordinal's browser, on the left */
-export type BrowserTab = 'sound' | 'sounds' | 'effects' | 'files';
+export type BrowserTab = 'instruments' | 'tweak' | 'effects' | 'files';
 /** what the editor, below the arrangement, shows */
 export type EditorTab = 'roll' | 'mixer' | 'grid';
 /** the theme setting: System follows the OS */
@@ -53,7 +53,7 @@ const DEFAULTS: Settings = {
   volume: 0.8,
   octave: 4,
   project: '',
-  browserTab: 'sounds',
+  browserTab: 'instruments',
   browserOpen: true,
   editorTab: 'roll',
   editorHeight: 300,
@@ -79,13 +79,15 @@ export async function loadSettings(): Promise<void> {
   const saved = await storage.load();
   // the file holds the settings as this app wrote them, so they're taken as they are, over the defaults
   settings.value = { ...DEFAULTS, ...(saved as Partial<Settings>) };
-  // the Sound tab moved from the editor to the side panel
+  // the editor's Sound tab moved to the side panel, as Tweak
   if ((settings.value.editorTab as string) === 'sound')
-    settings.value = { ...settings.value, editorTab: 'roll', browserTab: 'sound', browserOpen: true };
-  // the instruments, synths and kits became one Sounds tab, and the projects and takes one Files tab
+    settings.value = { ...settings.value, editorTab: 'roll', browserTab: 'tweak', browserOpen: true };
+  // the instruments, synths and kits became one Instruments tab, the projects and takes one Files tab, and the side
+  // panel's Sound tab is now Tweak
   const was = settings.value.browserTab as string;
-  if (['instruments', 'synths', 'kits'].includes(was))
-    settings.value = { ...settings.value, browserTab: 'sounds' };
+  if (['synths', 'kits', 'sounds'].includes(was))
+    settings.value = { ...settings.value, browserTab: 'instruments' };
+  if (was === 'sound') settings.value = { ...settings.value, browserTab: 'tweak' };
   if (['projects', 'takes'].includes(was)) settings.value = { ...settings.value, browserTab: 'files' };
   soundfontLibrary.select(settings.value.library);
   // written a moment after the last change, so dragging a fader isn't a file write per pixel

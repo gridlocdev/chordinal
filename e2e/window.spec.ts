@@ -225,7 +225,7 @@ test.describe('The window', () => {
     // a melodic track: with a drum track selected the list opens at the kits
     await trackHeader(page, 'Grand Piano').click();
     const browser = page.getByRole('region', { name: 'Browser' });
-    await browser.getByRole('button', { name: 'Sounds', exact: true }).click();
+    await browser.getByRole('button', { name: 'Instruments', exact: true }).click();
     const jump = browser.getByRole('combobox', { name: 'Go to section' });
     const sections = await jump.getByRole('option').allTextContents();
     expect(sections.length).toBeGreaterThan(1);
