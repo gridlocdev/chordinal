@@ -78,8 +78,19 @@ export function cut(): boolean {
   return true;
 }
 
-/** the clipboard at a beat (the playhead's, by default) on a track (the selected one) */
-export function paste(at: number = beat.value, trackId: string | null = selected.value): boolean {
+/** the beat under the mouse in the piano roll, snapped to the grid; null while the mouse is elsewhere */
+export const rollPointer: Signal<number | null> = signal(null);
+
+/** where ⌘V puts the clipboard: notes go under the mouse when it's over the piano roll, else at the playhead */
+function pasteBeat(): number {
+  const c = clipboard.value;
+  return c?.kind === 'notes' && focus.value === 'roll' && rollPointer.value !== null
+    ? rollPointer.value
+    : beat.value;
+}
+
+/** the clipboard at a beat (under the mouse in the roll, or the playhead's) on a track (the selected one) */
+export function paste(at: number = pasteBeat(), trackId: string | null = selected.value): boolean {
   const c = clipboard.value;
   if (!c || !trackId) return false;
   const audioTrack = isAudioTrack(project.value.tracks.find((t) => t.id === trackId) ?? {});

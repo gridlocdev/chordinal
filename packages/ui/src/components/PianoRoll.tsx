@@ -14,7 +14,7 @@ import { typedRange } from '../live.ts';
 import { useCanvas } from './canvas.ts';
 import { view, geometry, showKeys } from './roll-view.ts';
 import { drawRoll } from './roll-draw.ts';
-import { wheel, down, hover, menu } from './roll-input.ts';
+import { wheel, down, hover, leave, menu } from './roll-input.ts';
 import { RollPlayhead } from './RollPlayhead.tsx';
 
 function Roll() {
@@ -54,6 +54,7 @@ function Roll() {
       onWheel={wheel}
       onPointerDown={(e) => down(e, p, track)}
       onPointerMove={(e) => hover(e, track)}
+      onPointerLeave={leave}
       onContextMenu={(e) => menu(e, track)}
     >
       <canvas ref={ref} />

@@ -376,7 +376,8 @@ export const catalog = new CommandCatalog([
     text: 'paste',
     run: () => paste(),
     enabled: () => !!clipboard.value && !!selected.value,
-    description: 'Paste at the playhead, on the selected track.',
+    description:
+      'On the selected track: copied notes go under the mouse in the piano roll (snapped to the grid), anything else at the playhead.',
   },
   {
     id: 'duplicate',

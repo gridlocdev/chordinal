@@ -105,6 +105,34 @@ test.describe('Editing', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Cmd V pastes copied notes under the mouse in the piano roll, snapped to the grid', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await openApp(page);
+    await trackHeader(page, 'Grand Piano').click();
+    await page.getByRole('tab', { name: 'Piano Roll' }).click();
+    const roll = page.getByTestId('piano-roll');
+    const box = (await roll.boundingBox())!;
+    const y = STRIP + 40;
+
+    // one note at the start (40 px a beat), copied
+    await clickAt(page, 'piano-roll', GUTTER + 4, y);
+    await page.keyboard.press('ControlOrMeta+KeyA');
+    await page.keyboard.press('ControlOrMeta+KeyC');
+    // the mouse a little past beat 2, on another key: the copy lands on beat 2, on the note's own key
+    await page.mouse.move(box.x + GUTTER + 2 * 40 + 3, box.y + y + 40);
+    await page.keyboard.press('ControlOrMeta+KeyV');
+
+    await saveAs(page, 'Pasted');
+    const notes = savedNotes((await storedProject(page, 'Pasted')) ?? '', 'Grand Piano');
+    expect(notes).toHaveLength(2);
+    const [a, b] = [...notes].sort((p, q) => Number(p[0]) - Number(q[0]));
+    expect(Number(b?.[0]) - Number(a?.[0]), 'pasted two beats on, where the mouse is').toBe(2);
+    expect(b?.[2], 'on the copied key').toBe(a?.[2]);
+    expect(errors).toEqual([]);
+  });
+
   test("a key pressed on the roll's keyboard or typed lights its row while it sounds", async ({ page }) => {
     const errors = watchErrors(page);
     await openApp(page);

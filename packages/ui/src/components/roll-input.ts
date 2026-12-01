@@ -8,6 +8,7 @@ import { edit } from '../document.ts';
 import { seek } from '../player.ts';
 import { press, release } from '../live.ts';
 import { focus } from '../focus.ts';
+import { rollPointer } from '../clipboard.ts';
 import { noteId, notesOf, changeNotes, canonicalClip, isPicked, pickedNotes } from '../notes.ts';
 import type { PlacedNote } from '../notes.ts';
 import { noteMenu, rollMenu } from '../context-menus.ts';
@@ -380,8 +381,9 @@ function noteAt(e: MouseEvent & { currentTarget: Element }, track: Track) {
 /** the cursor for what a press would do here */
 export function hover(e: MouseEvent & { currentTarget: HTMLElement }, track: Track | null): void {
   if (!track || e.buttons) return;
-  const { G, px, py, hit } = noteAt(e, track);
+  const { G, px, py, b, hit } = noteAt(e, track);
   const lanes = px > GUTTER && py > STRIP + 4 && py < G.bottom;
+  rollPointer.value = px > GUTTER ? Math.max(0, snapToGrid(b, settings.value.grid, false)) : null;
   e.currentTarget.style.cursor =
     py >= G.bottom
       ? 'ns-resize'
@@ -398,6 +400,11 @@ export function hover(e: MouseEvent & { currentTarget: HTMLElement }, track: Tra
             : px > GUTTER && py > STRIP + 4
               ? 'crosshair'
               : '';
+}
+
+/** the mouse left the roll: ⌘V pastes at the playhead again */
+export function leave(): void {
+  rollPointer.value = null;
 }
 
 // right-click a note for what can be done to the picked notes (it's picked, if it wasn't), or the background

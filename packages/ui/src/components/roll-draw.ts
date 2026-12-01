@@ -2,7 +2,7 @@
 // faintly), velocities and the selection rectangle, in the theme's colours.
 import { MODES, noteName } from '@chordinal/lib';
 import type { Mode } from '@chordinal/lib';
-import { barLines } from '@chordinal/daw';
+import { barLines, clickBeats } from '@chordinal/daw';
 import type { Project, Track } from '@chordinal/daw';
 import { settings, selectedClip, picked } from '../store.ts';
 import { held } from '../live.ts';
@@ -140,16 +140,25 @@ export function drawRoll(
   g.beginPath();
   g.rect(GUTTER, 0, w - GUTTER, h);
   g.clip();
-  const grid = settings.value.grid;
-  if (grid * G.ppb >= 8)
-    for (let b = Math.ceil(G.from / grid) * grid; b < G.from + shown; b += grid) {
-      g.fillStyle = C.beat;
+  // three weights, so the eye finds its place (PRD §5.12): the grid's steps faint, the meter's beats stronger, and
+  // each bar's line thicker and brightest
+  const grid = settings.value.grid,
+    from = Math.max(0, G.from),
+    to = G.from + shown;
+  if (grid * G.ppb >= 8) {
+    g.globalAlpha = 0.5;
+    g.fillStyle = C.beat;
+    for (let b = Math.ceil(G.from / grid) * grid; b < to; b += grid)
       g.fillRect(G.x(b), G.top, 1, G.bottom - G.top);
-    }
-  for (const b of barLines(p.meters, Math.max(0, G.from), G.from + shown)) {
-    g.fillStyle = C.bar;
-    g.fillRect(G.x(b), G.top, 1, h - G.top);
+    g.globalAlpha = 1;
   }
+  const beats = clickBeats(p.meters, from, to);
+  if (beats.length < shown * 2 && G.ppb >= 6) {
+    g.fillStyle = C.beat;
+    for (const c of beats) if (!c.first) g.fillRect(G.x(c.beat), G.top, 1, G.bottom - G.top);
+  }
+  g.fillStyle = C.bar;
+  for (const b of barLines(p.meters, from, to)) g.fillRect(G.x(b) - 0.5, G.top, 2, h - G.top);
   // outside the clips is shaded; the selected clip's edges are brighter
   let at = Math.max(0, G.from);
   g.fillStyle = C.outside;

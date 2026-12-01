@@ -25,7 +25,7 @@ Plain keys (Space, `Q`, `R`, the arrows) wait while a text field has the focus, 
 | Redo | `⇧⌘Z` | `Ctrl+Shift+Z` | Do again the change you took back. |
 | Cut | `⌘X` | `Ctrl+X` | Copy the selected notes or clip, then delete them. |
 | Copy | `⌘C` | `Ctrl+C` | Copy the selected notes or clip. |
-| Paste | `⌘V` | `Ctrl+V` | Paste at the playhead, on the selected track. |
+| Paste | `⌘V` | `Ctrl+V` | On the selected track: copied notes go under the mouse in the piano roll (snapped to the grid), anything else at the playhead. |
 | Duplicate | `⌘D` | `Ctrl+D` | Put a copy of the selected notes or clip right after them. |
 | Delete | `⌫` (or `⌦`) | `Backspace` (or `Delete`) | Delete the selected notes, clip, chords or automation points. |
 | Select All | `⌘A` | `Ctrl+A` | Select every note in the piano roll. |
