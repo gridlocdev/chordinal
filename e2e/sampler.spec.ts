@@ -445,16 +445,12 @@ test.describe('The sampler', () => {
     expect(saved.tracks.find((t) => t.name === 'Drums')?.instrument.drumSamples).toEqual({
       36: { name: 'boom', file: 'boom.wav' },
     });
-    // a kit from the Kits tab keeps the row's sample
+    // a kit from the Sounds tab keeps the row's sample
     await page
       .getByRole('region', { name: 'Browser' })
-      .getByRole('button', { name: 'Kits', exact: true })
+      .getByRole('button', { name: 'Sounds', exact: true })
       .click();
-    await page
-      .getByRole('region', { name: 'Browser' })
-      .getByText(/^Standard/)
-      .nth(1)
-      .dblclick();
+    await page.getByRole('region', { name: 'Browser' }).getByText('Standard 2', { exact: true }).dblclick();
     await page.evaluate(() => (window as unknown as { notices: string[] }).notices.splice(0));
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect

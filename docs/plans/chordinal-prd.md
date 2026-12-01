@@ -76,14 +76,15 @@ The patterns and step grid spec (`prd.md`, §3 to §7) stays in force. Chordinal
 
 ## §7 The browser
 
-1. The browser has tabs:
-   - **Instruments**: the SoundFont libraries and the chip instruments, grouped by General MIDI family.
-   - **Kits**: the drum kits.
-   - **Projects**: the recent projects and the folder `Documents/Chordinal/`.
-   - **Takes**: the open project's recorded takes (§9.3), to read onto a track again.
+1. The browser has four tabs, so their names fit the side panel without scrolling:
+   - **Sound**: the selected track's sound (§13.11, §19).
+   - **Sounds**: everything a track can play, in one list: the instrument plugins installed (desktop app, §19), the SoundFont libraries and the chip instruments grouped by General MIDI family, the synth's presets by group (§13.10, headed `Synths: Bass` and so on), and the drum kits. A search field above the list keeps the sounds whose name has what's typed in it, and their sections; `Esc` clears it. With a drum track selected, the list opens at **Drum kits**.
+   - **Effects**: the audio effects (§15.5).
+   - **Files**: the recent projects, the folder `Documents/Chordinal/`, and the open project's recorded takes (§9.3), to read onto a track again.
+   Settings saved with the old tabs (Instruments, Synths, Kits, Projects, Takes) open the tab that now holds them.
 2. Clicking an instrument plays a short preview on middle C. Clicking a kit plays a kick, a snare and a closed hat.
-3. When a tab's list has more than one section (the instrument families, or Recent and Documents/Chordinal), a dropdown across the full width under the tabs lists them. Picking one scrolls the list to that section's heading, and while the list scrolls the dropdown names the section at the top.
-4. **Synths** lists the synth's presets (§13.10), **Effects** lists the audio effects (§15.5), and **Patterns** lists the project's patterns (§18.2). Later work adds a Samples tab (§11).
+3. When a tab's list has more than one section (the sound groups, or Recent, Documents/Chordinal and Takes), a dropdown across the full width under the tabs lists them. Picking one scrolls the list to that section's heading, and while the list scrolls the dropdown names the section at the top.
+4. **Patterns** (§18.2) lists the project's patterns, as a section of **Files**. Later work adds samples (§11) as a section of **Sounds**.
 
 ## §8 Generate Part… (removed)
 
@@ -202,7 +203,7 @@ The first part of §11.3. Its slices are in [4-small-daw.md](4-small-daw.md), fe
 §11.4, built on patterns (`prd.md` §3). Its slices are in [6-pattern-browser.md](6-pattern-browser.md).
 
 1. **Kept patterns.** A pattern stays in the project until it's deleted (item 7), even with no clips left in the arrangement. This replaces `prd.md` §3.11. A pattern keeps its notes, length, step and swing, and its **track**: the track it was made on. When that track is deleted, the pattern stays and remembers whether it was a drum track.
-2. **The Patterns tab.** The browser gets a **Patterns** tab after **Effects**. It lists the open project's patterns, grouped under their track's name in the order of the tracks, and then under **Other tracks** for patterns whose track was deleted. Within a group they're in name order. Each row shows the name, the length in bars, and how many clips play it (`3 clips`, or `Not placed`). The section dropdown (§7.3) lists the groups. With no patterns, the list reads: "No patterns yet. Right-click a clip and pick Make Pattern, or click New Pattern."
+2. **The Patterns section.** The browser's **Files** tab gets a **Patterns** section after **Takes**. It lists the open project's patterns, grouped under their track's name in the order of the tracks, and then under **Other tracks** for patterns whose track was deleted. Within a group they're in name order. Each row shows the name, the length in bars, and how many clips play it (`3 clips`, or `Not placed`). The section dropdown (§7.3) lists the groups. With no patterns, the list reads: "No patterns yet. Right-click a clip and pick Make Pattern, or click New Pattern."
 3. **Click** picks a pattern and plays it once on its track's instrument (a drum track's kit, an unplaced pattern's too) at the project's tempo, ignoring the track's mute and solo. Clicking it again, or another pattern, stops it. A pattern whose track was deleted previews on the selected track's instrument, or Grand Piano or the Standard kit without one. A preview isn't an edit and isn't undone.
 4. **Drag** a pattern onto the lane of any instrument or drum track to place a clip of it there. The clip starts at the bar nearest the drop (`Shift`: the nearest beat), as a moved clip does, may overlap other clips as moved clips may, and is selected. The lane shows the drop outline while the pattern is over it. Audio tracks' lanes refuse the drop. Dropped below the tracks, a pattern makes a new track after the last one, named and sounding like the pattern's track (a copy of its instrument or kit, without its effects or mixer settings), or a Grand Piano track or a Standard kit drum track if its track was deleted, and places the clip on it. Each drop is one undo step.
 5. **Double-click** opens a pattern for editing. If it's placed, its first clip (the earliest, then the highest track) is selected, the arrangement scrolls to it, and the track's editor shows it (§17.3). If it isn't placed, a clip of it is placed at the bar under the playhead on its track, or on the selected track if its track was deleted, and opened the same way, in one undo step. With neither, nothing happens and the notice says "Select a track to place <name> on."

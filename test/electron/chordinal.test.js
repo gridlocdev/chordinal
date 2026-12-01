@@ -264,13 +264,11 @@ test('the track headers and the browser: a header\'s double-click, + Drums, the 
         assert.equal(await page.getByRole('group', { name: / track$/ }).count(), 3);
 
         // §7.1: the tabs
-        await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Kits', exact: true }).click();
-        assert.ok(await page.getByRole('region', { name: 'Browser' }).getByText(/^Standard/).count() > 0, 'the kits are listed');
-        await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Synths', exact: true }).click();
-        assert.equal(await page.getByRole('region', { name: 'Browser' }).getByRole('heading').first().textContent(), 'Bass', 'the synths are listed by group');
-        await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Instruments', exact: true }).click();
-        // Plugins come first when any are installed
+        // the Sounds tab lists the instruments, the synths by group and the kits in one list
+        await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Sounds', exact: true }).click();
         await page.getByRole('region', { name: 'Browser' }).getByRole('heading', { name: 'Piano', exact: true }).waitFor();
+        await page.getByRole('region', { name: 'Browser' }).getByRole('heading', { name: 'Synths: Bass', exact: true }).waitFor();
+        assert.ok(await page.getByRole('region', { name: 'Browser' }).getByText(/^Standard/).count() > 0, 'the kits are listed');
 
         // §5.2: the right edge drags, and B hides and shows the panel
         const box = await page.getByRole('complementary', { name: 'Side panel' }).getByTitle('Drag to resize').boundingBox();

@@ -684,6 +684,19 @@ input[type='range']::-moz-range-thumb {
 .browser .sections select {
   width: 100%;
 }
+.browser .find {
+  flex: none;
+  padding: 8px 12px 0;
+}
+.browser .find input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.browser .list .hint {
+  padding: 2px 8px 6px;
+  color: var(--faint);
+  font-size: 11px;
+}
 .list {
   position: relative;
   flex: 1;

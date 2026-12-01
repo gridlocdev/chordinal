@@ -8,9 +8,9 @@ Sing, hum, whistle or play an idea on an instrument, one note at a time, and Cho
 4. **Sing or play the line**, then press `R` (or **●**) again to stop. The notes appear in a new clip from the bar you started in.
 5. **Fix how it was read.** Pick **Track ▸ Convert Audio Again…** (or right-click the clip). Choose the **Grid** that matches what you sang: quarter notes, 8ths, 16ths, with or without triplets. Tick **snap notes to the key** if some notes fell between the key's notes. Move **Sensitivity** up if quiet or short notes were missed, or down if breaths and noise became notes. Each change rewrites the clip, and **Undo** takes it back.
 6. **Edit the rest by hand** in the piano roll: drag a note to its pitch or length, or delete a stray one.
-7. **Save the project.** The take's audio is kept in the project folder's `takes/`, listed in the browser's **Takes** tab, so you can read it onto a track again later.
+7. **Save the project.** The take's audio is kept in the project folder's `takes/`, listed under **Takes** in the browser's **Files** tab, so you can read it onto a track again later.
 
-An audio file dropped on a track is read the same way, and Convert Audio Again works on it too. A clip keeps its audio until you open another project; after that, read the take again from the **Takes** tab.
+An audio file dropped on a track is read the same way, and Convert Audio Again works on it too. A clip keeps its audio until you open another project; after that, read the take again from the **Files** tab.
 
 ## Tips
 

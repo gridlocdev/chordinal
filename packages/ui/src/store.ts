@@ -13,7 +13,7 @@ import type { History, Project, Track } from '@chordinal/daw';
 // ── settings, saved between runs ─────────────────────────────────────────────────────────────────────────────────────
 
 /** Chordinal's browser, on the left */
-export type BrowserTab = 'sound' | 'instruments' | 'synths' | 'kits' | 'effects' | 'projects' | 'takes';
+export type BrowserTab = 'sound' | 'sounds' | 'effects' | 'files';
 /** what the editor, below the arrangement, shows */
 export type EditorTab = 'roll' | 'mixer' | 'grid';
 /** the theme setting: System follows the OS */
@@ -53,7 +53,7 @@ const DEFAULTS: Settings = {
   volume: 0.8,
   octave: 4,
   project: '',
-  browserTab: 'instruments',
+  browserTab: 'sounds',
   browserOpen: true,
   editorTab: 'roll',
   editorHeight: 300,
@@ -82,6 +82,11 @@ export async function loadSettings(): Promise<void> {
   // the Sound tab moved from the editor to the side panel
   if ((settings.value.editorTab as string) === 'sound')
     settings.value = { ...settings.value, editorTab: 'roll', browserTab: 'sound', browserOpen: true };
+  // the instruments, synths and kits became one Sounds tab, and the projects and takes one Files tab
+  const was = settings.value.browserTab as string;
+  if (['instruments', 'synths', 'kits'].includes(was))
+    settings.value = { ...settings.value, browserTab: 'sounds' };
+  if (['projects', 'takes'].includes(was)) settings.value = { ...settings.value, browserTab: 'files' };
   soundfontLibrary.select(settings.value.library);
   // written a moment after the last change, so dragging a fader isn't a file write per pixel
   let timer = 0;

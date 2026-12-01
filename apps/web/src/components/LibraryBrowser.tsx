@@ -1,7 +1,9 @@
-// The browser under the channel rack (Chordinal PRD §7): the selected track's sound (§13, §14, §19), the instruments by General MIDI family, the synth's presets
-// (§13), the drum kits, the track effects (§11.1), the projects (Open Recent and those in Documents/Chordinal/), and the open project's recorded takes (§9.3). Click an
-// instrument or a kit to hear it, double-click to put it on the selected track, or drag it onto a track or the channel
-// rack. Click a take to read it onto the selected track at the playhead, or drag it onto a track.
+// The side panel's browser (Chordinal PRD §7), in four tabs: Sound, the selected track's sound (§13, §14, §19); Sounds, the
+// instrument plugins, the instruments by General MIDI family, the synth's presets (§13) and the drum kits in one list
+// with a search field; Effects, the track effects (§15.5); and Files, the projects (Open Recent and those in
+// Documents/Chordinal/) and the open project's recorded takes (§9.3). Click a sound to hear it, double-click to put it
+// on the selected track, or drag it onto a track. Click a take to read it onto the selected track at the playhead, or
+// drag it onto a track.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
@@ -30,12 +32,9 @@ import { instrumentGroups, kits } from '../rack.ts';
 
 const TABS: [BrowserTab, string][] = [
   ['sound', 'Sound'],
-  ['instruments', 'Instruments'],
-  ['synths', 'Synths'],
-  ['kits', 'Kits'],
+  ['sounds', 'Sounds'],
   ['effects', 'Effects'],
-  ['projects', 'Projects'],
-  ['takes', 'Takes'],
+  ['files', 'Files'],
 ];
 
 /** the open project's takes, as last listed */
@@ -95,25 +94,6 @@ const Synth = ({ s }: { s: SynthPreset }) => (
   />
 );
 
-/** the synth's presets by group (PRD §13) */
-function Synths() {
-  const groups = SYNTH_GROUPS.map((g) => [g, SYNTH_PRESETS.filter((s) => s.group === g)] as const);
-  return (
-    <SectionList sections={[...SYNTH_GROUPS]}>
-      {groups.map(([group, list]) => (
-        <>
-          <div class="group" role="heading" aria-level={3}>
-            {group}
-          </div>
-          {list.map((s) => (
-            <Synth s={s} />
-          ))}
-        </>
-      ))}
-    </SectionList>
-  );
-}
-
 /**
  * Where a section heading sits in the list's content. The headings are sticky, so their own offsetTop moves once they
  * stick: measure from the row under them instead.
@@ -134,6 +114,9 @@ function sectionAtTop(list: HTMLElement): number {
 
 interface SectionListProps {
   sections: string[];
+  /** the section to show first, again whenever `startKey` changes */
+  start?: number;
+  startKey?: string;
   children: ComponentChildren;
 }
 
@@ -141,7 +124,7 @@ interface SectionListProps {
  * The scrolling list, with a dropdown above it to jump to a section when there's more than one (PRD §7.3). The
  * sections are the list's `.group` headings, in order.
  */
-function SectionList({ sections, children }: SectionListProps) {
+function SectionList({ sections, start = 0, startKey, children }: SectionListProps) {
   const list = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const key = sections.join('\n');
@@ -155,6 +138,10 @@ function SectionList({ sections, children }: SectionListProps) {
     el.scrollTop = headTop(head);
     setAt(i);
   };
+  useEffect(() => {
+    if (start) jump(start);
+    else if (list.current) list.current.scrollTop = 0;
+  }, [startKey]);
   return (
     <>
       {sections.length > 1 && (
@@ -184,51 +171,71 @@ function SectionList({ sections, children }: SectionListProps) {
 }
 
 const PLUGINS = 'Plugins';
+const KITS = 'Drum kits';
 
-/** the kits, or the melodic instruments by family, the instrument plugins installed first */
-interface PresetsProps {
-  kit: boolean;
-}
+/** a section of the Sounds list: its heading and its rows, each with the name the search matches */
+type Section = [string, [string, ComponentChildren][]];
 
-function Presets({ kit }: PresetsProps) {
+/**
+ * Every sound a track can play, in one list (PRD §7.1): the instrument plugins installed, the instruments by family,
+ * the synth's presets by group, and the drum kits. A drum track opens at the kits. The search field keeps the sounds
+ * whose name has what's typed in it.
+ */
+function Sounds() {
+  const [find, setFind] = useState('');
   const presets = useMemo(() => soundfontLibrary.presets(), [settings.value.library]);
-  const groups: [string, LibraryPreset[]][] = kit
-    ? [['Drum kits', kits(presets)]]
-    : instrumentGroups(presets);
-  const plugins =
-    kit || !pluginsAvailable() ? [] : (installedPlugins.value ?? []).filter((p) => p.instrument);
+  const track = selectedTrack.value;
+  const plugins = pluginsAvailable() ? (installedPlugins.value ?? []).filter((p) => p.instrument) : [];
   useEffect(() => {
-    if (kit) return;
     void findPlugins();
     return stopPluginPreview;
-  }, [kit]);
+  }, []);
+  const all: Section[] = [
+    [PLUGINS, plugins.map((p) => [p.name, <Plugin p={p} />])],
+    ...instrumentGroups(presets).map(([group, list]): Section => [
+      group,
+      list.map((p) => [p.name, <Preset p={p} />]),
+    ]),
+    ...SYNTH_GROUPS.map((g): Section => [
+      `Synths: ${g}`,
+      SYNTH_PRESETS.filter((s) => s.group === g).map((s) => [s.settings.name, <Synth s={s} />]),
+    ]),
+    [KITS, kits(presets).map((p) => [p.name, <Preset p={p} />])],
+  ];
+  const words = find.trim().toLowerCase();
+  const sections = all
+    .map(([head, rows]): Section => [
+      head,
+      words ? rows.filter(([n]) => n.toLowerCase().includes(words)) : rows,
+    ])
+    .filter(([, rows]) => rows.length > 0);
+  const kitsAt = track && isDrums(track) && !words ? sections.findIndex(([h]) => h === KITS) : -1;
   return (
     <>
+      <div class="find">
+        <input
+          type="search"
+          aria-label="Find a sound"
+          placeholder="Find a sound"
+          value={find}
+          onInput={(e) => setFind(e.currentTarget.value)}
+          onKeyDown={(e) => e.key === 'Escape' && find && (e.stopPropagation(), setFind(''))}
+        />
+      </div>
       <SectionList
-        sections={[...(plugins.length ? [PLUGINS] : []), ...(kit ? [] : groups.map(([group]) => group))]}
+        sections={sections.map(([h]) => h)}
+        start={Math.max(kitsAt, 0)}
+        startKey={`${kitsAt >= 0 ? 'kits' : 'all'}\n${words}`}
       >
-        {plugins.length > 0 && (
+        {sections.map(([head, rows]) => (
           <>
             <div class="group" role="heading" aria-level={3}>
-              {PLUGINS}
+              {head}
             </div>
-            {plugins.map((p) => (
-              <Plugin p={p} />
-            ))}
-          </>
-        )}
-        {groups.map(([group, list]) => (
-          <>
-            {!kit && (
-              <div class="group" role="heading" aria-level={3}>
-                {group}
-              </div>
-            )}
-            {list.map((p) => (
-              <Preset p={p} />
-            ))}
+            {rows.map(([, row]) => row)}
           </>
         ))}
+        {!sections.length && <div class="empty">No sound is called that.</div>}
       </SectionList>
       <div class="foot">
         <LibraryPicker />
@@ -280,8 +287,10 @@ function Effects() {
   );
 }
 
-function Projects() {
+/** the projects (Recent and Documents/Chordinal) and the open project's recorded takes, in one list (PRD §7.1) */
+function Files() {
   const open = projectName.value;
+  const kept = takesKept.value;
   const [library, setLibrary] = useState<NativeFolder[]>([]);
   useEffect(() => {
     let live = true;
@@ -295,6 +304,22 @@ function Projects() {
       live = false;
     };
   }, [open, recent.value]);
+  // a late answer for a project no longer shown is dropped
+  useEffect(() => {
+    let live = true;
+    if (open)
+      place.files.takes(open).then(
+        (t) => {
+          if (live) takes.value = t;
+        },
+        () => {},
+      );
+    else takes.value = [];
+    return () => {
+      live = false;
+    };
+  }, [open, kept]);
+  const track = selectedTrack.value;
   const item = (p: NativeFolder, missing = false) => (
     <div
       class={`item ${p.path === open ? 'on' : ''} ${missing ? 'missing' : ''}`}
@@ -305,7 +330,7 @@ function Projects() {
     </div>
   );
   return (
-    <SectionList sections={['Recent', 'Documents/Chordinal']}>
+    <SectionList sections={['Recent', 'Documents/Chordinal', 'Takes']}>
       <div class="group" role="heading" aria-level={3}>
         Recent
       </div>
@@ -318,45 +343,19 @@ function Projects() {
         Documents/Chordinal
       </div>
       {library.length ? library.map((p) => item(p)) : <div class="empty">No projects saved there yet.</div>}
-    </SectionList>
-  );
-}
-
-function Takes() {
-  const name = projectName.value;
-  const kept = takesKept.value;
-  // a late answer for a project no longer shown is dropped
-  useEffect(() => {
-    let live = true;
-    if (name)
-      place.files.takes(name).then(
-        (t) => {
-          if (live) takes.value = t;
-        },
-        () => {},
-      );
-    else takes.value = [];
-    return () => {
-      live = false;
-    };
-  }, [name, kept]);
-  const track = selectedTrack.value;
-  if (!name)
-    return (
-      <div class="list">
+      <div class="group" role="heading" aria-level={3}>
+        Takes
+      </div>
+      {!open ? (
         <div class="empty">Save the project to keep its recorded takes.</div>
-      </div>
-    );
-  return (
-    <>
-      <div class="foot">
-        {track
-          ? `Click to read a take onto ${track.name} at the playhead`
-          : 'Select a track to read a take onto it'}
-      </div>
-      <div class="list">
-        {takes.value.length ? (
-          takes.value.map((f) => (
+      ) : takes.value.length ? (
+        <>
+          <div class="hint">
+            {track
+              ? `Click a take to read it onto ${track.name} at the playhead`
+              : 'Select a track to read a take onto it'}
+          </div>
+          {takes.value.map((f) => (
             <div
               class="item"
               draggable
@@ -369,19 +368,17 @@ function Takes() {
             >
               {f}
             </div>
-          ))
-        ) : (
-          <div class="empty">Takes you record (●) are kept here.</div>
-        )}
-      </div>
-    </>
+          ))}
+        </>
+      ) : (
+        <div class="empty">Takes you record (●) are kept here.</div>
+      )}
+    </SectionList>
   );
 }
 
 export function LibraryBrowser() {
-  const tab = TABS.some(([id]) => id === settings.value.browserTab)
-    ? settings.value.browserTab
-    : 'instruments';
+  const tab = TABS.some(([id]) => id === settings.value.browserTab) ? settings.value.browserTab : 'sounds';
   return (
     <div class="browser" role="region" aria-label="Browser" onPointerDown={() => (focus.value = 'browser')}>
       <div class="tabs">
@@ -393,16 +390,12 @@ export function LibraryBrowser() {
       </div>
       {tab === 'sound' ? (
         <Sound />
-      ) : tab === 'projects' ? (
-        <Projects />
-      ) : tab === 'takes' ? (
-        <Takes />
+      ) : tab === 'files' ? (
+        <Files />
       ) : tab === 'effects' ? (
         <Effects />
-      ) : tab === 'synths' ? (
-        <Synths />
       ) : (
-        <Presets kit={tab === 'kits'} />
+        <Sounds />
       )}
     </div>
   );
