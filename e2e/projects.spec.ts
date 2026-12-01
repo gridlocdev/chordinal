@@ -85,15 +85,14 @@ test.describe('Projects', () => {
     expect(errors).toEqual([]);
   });
 
-  test("the Sound tab puts a synth on a track and sets it, and undo takes a slider's drag back in one step", async ({
+  test("the side panel's Sound tab puts a synth on a track and sets it, and undo takes a slider's drag back in one step", async ({
     page,
   }) => {
     const errors = watchErrors(page);
     await openApp(page);
     await trackHeader(page, 'Grand Piano').click();
     await page.keyboard.press('ControlOrMeta+4');
-    const editor = page.getByRole('region', { name: 'Editor' });
-    await expect(editor.getByRole('tab', { name: 'Sound' })).toHaveAttribute('aria-selected', 'true');
+    const editor = page.getByRole('region', { name: 'Browser' });
     await editor.getByRole('button', { name: 'Use a Synth' }).click();
     await expect(trackHeader(page, 'Grand Piano').getByTitle('Instrument')).toHaveText('Synth');
 

@@ -33,6 +33,8 @@ export {
   effectKey,
   effectOf,
   keepPlugins,
+  closePlugin,
+  onPluginKey,
   openPlugin,
   pluginOf,
   pluginsAvailable,

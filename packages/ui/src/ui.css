@@ -1198,6 +1198,31 @@ input[type='range']::-moz-range-thumb {
 .sound .param.switch input {
   width: auto;
 }
+/* in the side panel the sections stack, and the panel scrolls */
+.browser .sound {
+  background: var(--panel);
+  overflow-y: auto;
+}
+.browser .sound header {
+  flex-wrap: wrap;
+}
+.browser .sound .synth-name {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.browser .sound .sections {
+  flex: none;
+  flex-direction: column;
+  overflow: visible;
+  padding: 0;
+}
+.browser .sound .effect-panel {
+  flex: none;
+}
+.browser .hint {
+  padding: 12px;
+}
 .sound-none {
   display: flex;
   flex-direction: column;

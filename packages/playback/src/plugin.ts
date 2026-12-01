@@ -41,7 +41,7 @@ export interface PluginSettings {
 }
 
 const In = { render: 1, getState: 2, setState: 3, openEditor: 5, closeEditor: 6, reset: 7 } as const;
-const Out = { paramEdit: 110, dirty: 111, error: 199 } as const;
+const Out = { paramEdit: 110, dirty: 111, key: 113, error: 199 } as const;
 
 const BLOCK = 512; // the most the plugin is asked for at once
 const LIVE_CHUNK = 256; // frames rendered per live request
@@ -51,6 +51,12 @@ const STATE_WAIT = 800; // ms after a change in the plugin's window before its s
 
 let bridge: PluginBridge | null = null;
 let stateChanged: (key: string, state: string) => void = () => {};
+let keyTyped: (what: 'down' | 'repeat' | 'up', code: string) => void = () => {};
+
+/** told of a note key ("KeyA", "KeyZ"…) pressed, held or let go in a plugin's own window, which keeps the focus there */
+export function onPluginKey(fn: (what: 'down' | 'repeat' | 'up', code: string) => void): void {
+  keyTyped = fn;
+}
 const sessions = new Map<string, Session>();
 
 /** the key of the effect plugin that is insert `insert` of `owner` (a track's id, or the master's) */
@@ -67,9 +73,12 @@ export function effectOf(key: string): { owner: string; insert: string } | null 
 export function setPluginBridge(b: PluginBridge, onState: (key: string, state: string) => void): void {
   bridge = b;
   stateChanged = onState;
-  b.onNotice((id, type) => {
+  b.onNotice((id, type, body) => {
     const s = sessions.get(id);
-    if (type !== Out.error) s?.notice(type);
+    if (type === Out.key) {
+      const [what, code] = new TextDecoder().decode(body).split(' ');
+      if ((what === 'down' || what === 'repeat' || what === 'up') && code) keyTyped(what, code);
+    } else if (type !== Out.error) s?.notice(type);
     else {
       // its helper stopped (a crash): the next Play starts it again
       s?.close();
@@ -328,6 +337,12 @@ export function keepPlugins(keys: readonly string[]): void {
       s.close();
       sessions.delete(id);
     }
+}
+
+/** closes the plugin under `key`, if one runs there */
+export function closePlugin(key: string): void {
+  sessions.get(key)?.close();
+  sessions.delete(key);
 }
 
 /** the plugin running under `key` (a track's id, or an effectKey), if any */

@@ -177,4 +177,21 @@ test.describe('Editing', () => {
     await expect(page.getByRole('combobox', { name: 'Grand Piano automation' })).toHaveCount(1);
     expect(errors).toEqual([]);
   });
+  test('the letter keys play the selected track while its sound is set in the side panel', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await openApp(page);
+    await trackHeader(page, 'Grand Piano').click();
+    const keys = page.locator('.status-bar .keys');
+    await expect(keys).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press('ControlOrMeta+4');
+    const browser = page.getByRole('region', { name: 'Browser' });
+    await browser.getByRole('button', { name: 'Use a Synth' }).click();
+    await expect(keys).not.toHaveAttribute('aria-disabled');
+    await page.keyboard.press('KeyA');
+    await expect(page.getByRole('combobox', { name: 'Grand Piano automation' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Piano Roll' })).toHaveAttribute('aria-selected', 'true');
+    expect(errors).toEqual([]);
+  });
 });

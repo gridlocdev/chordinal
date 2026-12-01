@@ -260,7 +260,7 @@ test.describe('The sampler', () => {
     await openApp(page);
     await trackHeader(page, 'Grand Piano').click();
     await page.keyboard.press('ControlOrMeta+4');
-    const editor = page.getByRole('region', { name: 'Editor' });
+    const editor = page.getByRole('region', { name: 'Browser' });
     await editor.getByLabel('Load a Sample…').setInputFiles({
       name: 'tone.wav',
       mimeType: 'audio/wav',
@@ -321,7 +321,7 @@ test.describe('The sampler', () => {
     await trackHeader(page, 'Grand Piano').click();
     await page.keyboard.press('ControlOrMeta+4');
     await page
-      .getByRole('region', { name: 'Editor' })
+      .getByRole('region', { name: 'Browser' })
       .getByLabel('Load a Sample…')
       .setInputFiles({
         name: 'long.wav',

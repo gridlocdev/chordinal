@@ -7,7 +7,7 @@ import { liveName, midiInputs, typedRange } from '../live.ts';
 import { musicalTyping } from '../focus.ts';
 
 const KEYS_TIP =
-  'What the letter keys play. They play while the piano roll is the part last clicked; Z and X move them an octave down or up.';
+  'What the letter keys play. They play while the piano roll or the side panel is the part last clicked; Z and X move them an octave down or up.';
 
 export function StatusBar() {
   const text = status.value,

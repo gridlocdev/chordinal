@@ -21,3 +21,4 @@ export { BrowserToggle, Transport, modeName, position } from './Transport.tsx';
 export type { TransportProps } from './Transport.tsx';
 export { CommandMenu } from './CommandMenu.tsx';
 export { ShortcutsDialog } from './ShortcutsDialog.tsx';
+export { Sound } from './Sound.tsx';

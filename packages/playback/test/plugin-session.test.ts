@@ -8,6 +8,7 @@ import {
   createPluginInstrument,
   openPlugin,
   keepPlugins,
+  onPluginKey,
   setPluginBridge,
 } from '@chordinal/playback';
 
@@ -130,4 +131,28 @@ test('an offline render plays a plugin track end to end, its notes on their fram
   await new Promise((r) => setTimeout(r, 900));
   assert.deepEqual(states, ['AQIC'], 'the state read after the change, once');
   keepPlugins([]);
+});
+
+test("a note key typed in a plugin's window is passed on, and nothing else is", () => {
+  let notice: (id: string, type: number, body: Uint8Array) => void = () => {};
+  setPluginBridge(
+    {
+      open: () => Promise.resolve('{}'),
+      call: () => Promise.resolve({ type: 103, body: new Uint8Array() }),
+      close: () => Promise.resolve(),
+      onNotice: (fn) => {
+        notice = fn;
+      },
+    },
+    () => {},
+  );
+  const keys: string[] = [];
+  onPluginKey((what, code) => keys.push(`${what} ${code}`));
+  const text = (t: string) => new TextEncoder().encode(t);
+  notice('t1', 113, text('down KeyA'));
+  notice('t1', 113, text('repeat KeyA'));
+  notice('t1', 113, text('up KeyA'));
+  notice('t1', 113, text('sideways KeyA'));
+  notice('t1', 110, text('down KeyS'));
+  assert.deepEqual(keys, ['down KeyA', 'repeat KeyA', 'up KeyA']);
 });

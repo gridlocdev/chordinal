@@ -21,6 +21,7 @@ import { edit } from './document.ts';
 import { project, notify } from './store.ts';
 import { trackOf } from './tracks.ts';
 import { errorText } from './errors.ts';
+import { PREVIEW_PLUGIN } from './preview.ts';
 
 /** the plugins installed, once looked for; null until then */
 export const installedPlugins: Signal<NativePlugin[] | null> = signal(null);
@@ -48,6 +49,7 @@ export function startPlugins(): void {
     keepPlugins([
       ...p.tracks.filter((t) => t.instrument.plugin).map((t) => t.id),
       ...pluginEffects(p).map((e) => e.key),
+      PREVIEW_PLUGIN,
     ]);
     void openPluginEffects(p);
   });

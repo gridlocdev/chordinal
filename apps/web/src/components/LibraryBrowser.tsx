@@ -1,4 +1,4 @@
-// The browser under the channel rack (Chordinal PRD §7): the instruments by General MIDI family, the synth's presets
+// The browser under the channel rack (Chordinal PRD §7): the selected track's sound (§13, §14, §19), the instruments by General MIDI family, the synth's presets
 // (§13), the drum kits, the track effects (§11.1), the projects (Open Recent and those in Documents/Chordinal/), and the open project's recorded takes (§9.3). Click an
 // instrument or a kit to hear it, double-click to put it on the selected track, or drag it onto a track or the channel
 // rack. Click a take to read it onto the selected track at the playhead, or drag it onto a track.
@@ -8,24 +8,28 @@ import { signal } from '@preact/signals';
 import { soundfontLibrary, SYNTH_GROUPS, SYNTH_PRESETS } from '@chordinal/audio';
 import type { LibraryPreset, SynthPreset } from '@chordinal/audio';
 import { folderTitle, projectFolders } from '@chordinal/ui';
-import { settings, setSettings, selected, selectedTrack, projectName, beat } from '@chordinal/ui';
+import { settings, setSettings, selected, selectedTrack, projectName, beat, focus } from '@chordinal/ui';
 import type { BrowserTab } from '@chordinal/ui';
 import type { NativeFolder } from '@chordinal/ui/native-bridge';
 import { place } from '@chordinal/ui';
 import { dropTake, takesKept } from '@chordinal/ui';
 import { assignPreset } from '@chordinal/ui';
 import { liveName } from '@chordinal/ui';
-import { preview, previewSynth } from '@chordinal/ui';
+import { preview, previewPlugin, previewSynth, stopPluginPreview } from '@chordinal/ui';
+import { findPlugins, installedPlugins, usePlugin } from '@chordinal/ui';
+import type { NativePlugin } from '@chordinal/ui/native-bridge';
+import { pluginsAvailable } from '@chordinal/playback';
 import type { InstrumentRef } from '@chordinal/ui';
 import { presetMenu, takeMenu } from '@chordinal/ui';
 import { PRESET, writePreset } from '@chordinal/ui';
 import { EFFECT_GROUPS, NEW_EFFECT, addEffect } from '@chordinal/ui';
-import { effectSpec } from '@chordinal/daw';
-import { LibraryPicker } from '@chordinal/ui/components';
+import { effectSpec, isDrums } from '@chordinal/daw';
+import { LibraryPicker, Sound } from '@chordinal/ui/components';
 import { recent, openRecent } from '../files.ts';
 import { instrumentGroups, kits } from '../rack.ts';
 
 const TABS: [BrowserTab, string][] = [
+  ['sound', 'Sound'],
   ['instruments', 'Instruments'],
   ['synths', 'Synths'],
   ['kits', 'Kits'],
@@ -64,6 +68,24 @@ function Item({ p, hear }: ItemProps) {
 }
 
 const Preset = ({ p }: { p: LibraryPreset }) => <Item p={p} hear={() => preview(p)} />;
+
+/** an instrument plugin (desktop app, PRD §19): click to hear it, double-click to put it on the selected track */
+function Plugin({ p }: { p: NativePlugin }) {
+  const put = () => {
+    const t = selectedTrack.value;
+    if (t && !isDrums(t)) void usePlugin(t.id, p);
+  };
+  return (
+    <div
+      class={`item ${p.name === liveName.value ? 'on' : ''}`}
+      title={`${p.vendor ? `${p.name} by ${p.vendor}. ` : ''}Click to hear it, double-click to put it on the selected track`}
+      onClick={() => void previewPlugin(p)}
+      onDblClick={put}
+    >
+      {p.name}
+    </div>
+  );
+}
 
 /** a synth preset: its General MIDI program stays on the track for a MIDI export */
 const Synth = ({ s }: { s: SynthPreset }) => (
@@ -161,7 +183,9 @@ function SectionList({ sections, children }: SectionListProps) {
   );
 }
 
-/** the kits, or the melodic instruments by family */
+const PLUGINS = 'Plugins';
+
+/** the kits, or the melodic instruments by family, the instrument plugins installed first */
 interface PresetsProps {
   kit: boolean;
 }
@@ -171,9 +195,28 @@ function Presets({ kit }: PresetsProps) {
   const groups: [string, LibraryPreset[]][] = kit
     ? [['Drum kits', kits(presets)]]
     : instrumentGroups(presets);
+  const plugins =
+    kit || !pluginsAvailable() ? [] : (installedPlugins.value ?? []).filter((p) => p.instrument);
+  useEffect(() => {
+    if (kit) return;
+    void findPlugins();
+    return stopPluginPreview;
+  }, [kit]);
   return (
     <>
-      <SectionList sections={kit ? [] : groups.map(([group]) => group)}>
+      <SectionList
+        sections={[...(plugins.length ? [PLUGINS] : []), ...(kit ? [] : groups.map(([group]) => group))]}
+      >
+        {plugins.length > 0 && (
+          <>
+            <div class="group" role="heading" aria-level={3}>
+              {PLUGINS}
+            </div>
+            {plugins.map((p) => (
+              <Plugin p={p} />
+            ))}
+          </>
+        )}
         {groups.map(([group, list]) => (
           <>
             {!kit && (
@@ -340,7 +383,7 @@ export function LibraryBrowser() {
     ? settings.value.browserTab
     : 'instruments';
   return (
-    <div class="browser" role="region" aria-label="Browser">
+    <div class="browser" role="region" aria-label="Browser" onPointerDown={() => (focus.value = 'browser')}>
       <div class="tabs">
         {TABS.map(([id, label]) => (
           <button class={tab === id ? 'on' : ''} onClick={() => setSettings({ browserTab: id })}>
@@ -348,7 +391,9 @@ export function LibraryBrowser() {
           </button>
         ))}
       </div>
-      {tab === 'projects' ? (
+      {tab === 'sound' ? (
+        <Sound />
+      ) : tab === 'projects' ? (
         <Projects />
       ) : tab === 'takes' ? (
         <Takes />

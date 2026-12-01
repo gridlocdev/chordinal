@@ -46,7 +46,7 @@ export {
   typedRange,
 } from './live.ts';
 export type { PlayedKey } from './live.ts';
-export { startPlugins } from './plugins.ts';
+export { startPlugins, findPlugins, installedPlugins, usePlugin } from './plugins.ts';
 export { editMenu, startMenus, trackMenu, transportMenu, viewMenu } from './menu-bar.ts';
 export type { Menu } from './menu-bar.ts';
 export { dropMidi, importMidi, isMidi, openMidi } from './midi-import.ts';
@@ -92,7 +92,7 @@ export {
 export { soundfonts } from './platform/soundfonts.ts';
 export { SETTINGS_KEY, browserStorage, storage } from './platform/storage.ts';
 export { heardDifferently, play, reload, seek, stop, toggle } from './player.ts';
-export { preview, previewNotes, previewSynth } from './preview.ts';
+export { preview, previewNotes, previewPlugin, previewSynth, stopPluginPreview } from './preview.ts';
 export { renameSynth, resetSynth, setSynthValue, synthOf, useSynth } from './synth-edit.ts';
 export type { PreviewNote, PreviewPreset } from './preview.ts';
 export {

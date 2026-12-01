@@ -269,7 +269,8 @@ test('the track headers and the browser: a header\'s double-click, + Drums, the 
         await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Synths', exact: true }).click();
         assert.equal(await page.getByRole('region', { name: 'Browser' }).getByRole('heading').first().textContent(), 'Bass', 'the synths are listed by group');
         await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Instruments', exact: true }).click();
-        assert.equal(await page.getByRole('region', { name: 'Browser' }).getByRole('heading').first().textContent(), 'Piano');
+        // Plugins come first when any are installed
+        await page.getByRole('region', { name: 'Browser' }).getByRole('heading', { name: 'Piano', exact: true }).waitFor();
 
         // §5.2: the right edge drags, and B hides and shows the panel
         const box = await page.getByRole('complementary', { name: 'Side panel' }).getByTitle('Drag to resize').boundingBox();

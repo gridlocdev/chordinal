@@ -1,4 +1,4 @@
-// The editor's Sound tab (Chordinal PRD §13, §14): the selected track's synth or sampler, a section per stage of the sound
+// The side panel's Sound tab (Chordinal PRD §13, §14): the selected track's synth or sampler, a section per stage of the sound
 // (for a synth the oscillators, noise, the filter and its envelope, the amp envelope, the LFO and the voice; for a
 // sampler its root key, mode and start, and the amp envelope), a slider per number and a dropdown per choice.
 // Double-click a slider for the starting value. A track playing a SoundFont preset offers a synth or a sample instead.

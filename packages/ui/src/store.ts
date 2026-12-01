@@ -13,9 +13,9 @@ import type { History, Project, Track } from '@chordinal/daw';
 // ── settings, saved between runs ─────────────────────────────────────────────────────────────────────────────────────
 
 /** Chordinal's browser, on the left */
-export type BrowserTab = 'instruments' | 'synths' | 'kits' | 'effects' | 'projects' | 'takes';
+export type BrowserTab = 'sound' | 'instruments' | 'synths' | 'kits' | 'effects' | 'projects' | 'takes';
 /** what the editor, below the arrangement, shows */
-export type EditorTab = 'roll' | 'mixer' | 'grid' | 'sound';
+export type EditorTab = 'roll' | 'mixer' | 'grid';
 /** the theme setting: System follows the OS */
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
@@ -79,6 +79,9 @@ export async function loadSettings(): Promise<void> {
   const saved = await storage.load();
   // the file holds the settings as this app wrote them, so they're taken as they are, over the defaults
   settings.value = { ...DEFAULTS, ...(saved as Partial<Settings>) };
+  // the Sound tab moved from the editor to the side panel
+  if ((settings.value.editorTab as string) === 'sound')
+    settings.value = { ...settings.value, editorTab: 'roll', browserTab: 'sound', browserOpen: true };
   soundfontLibrary.select(settings.value.library);
   // written a moment after the last change, so dragging a fader isn't a file write per pixel
   let timer = 0;

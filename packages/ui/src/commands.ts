@@ -956,10 +956,10 @@ export const catalog = new CommandCatalog([
     group: 'View',
     title: 'Sound',
     shortcut: 'mod+4',
-    radio: true,
-    run: () => setSettings({ editorTab: 'sound' }),
-    checked: () => settings.value.editorTab === 'sound',
-    description: "Show the selected track's synth settings in the editor.",
+    run: () => setSettings({ browserOpen: true, browserTab: 'sound' }),
+    checked: () => settings.value.browserOpen && settings.value.browserTab === 'sound',
+    description:
+      "Show the selected track's sound in the side panel: its synth or sampler settings, or the plugin it plays.",
     keywords: 'synth oscillator filter envelope lfo',
   },
   {

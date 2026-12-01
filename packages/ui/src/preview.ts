@@ -1,7 +1,16 @@
 // Hearing an instrument before choosing it: a short note on middle C, or a kick, a snare and a closed hat for a kit
-// (Chordinal PRD §7.2), or a synth's preset (§13). One preview sounds at a time; a new one cuts the last.
-import { loadSoundFont, findPreset, createInstrument, createSynth } from '@chordinal/playback';
-import type { Instrument } from '@chordinal/playback';
+// (Chordinal PRD §7.2), a synth's preset (§13), or an instrument plugin (§19). One preview sounds at a time; a new one
+// cuts the last.
+import {
+  loadSoundFont,
+  findPreset,
+  createInstrument,
+  createSynth,
+  createPluginInstrument,
+  openPlugin,
+  closePlugin,
+} from '@chordinal/playback';
+import type { Instrument, PluginSettings } from '@chordinal/playback';
 import { audioEngine } from '@chordinal/playback';
 import type { LibraryPreset, SynthSettings } from '@chordinal/audio';
 import { notify } from './store.ts';
@@ -47,6 +56,26 @@ export async function preview(preset: PreviewPreset): Promise<void> {
 export function previewSynth(synth: SynthSettings): void {
   ++asked;
   if (!audioEngine.rendering) sound(createSynth(synth), previewNotes({ bank: 0 }));
+}
+
+/** the key the plugin being heard runs under, beside the project's own */
+export const PREVIEW_PLUGIN = 'preview';
+
+/** plays an instrument plugin briefly, starting it first unless it's the one last heard */
+export async function previewPlugin(plugin: PluginSettings): Promise<void> {
+  const id = ++asked;
+  try {
+    await openPlugin(PREVIEW_PLUGIN, plugin, audioEngine.context.sampleRate);
+    if (id !== asked || audioEngine.rendering) return;
+    sound(createPluginInstrument(PREVIEW_PLUGIN, audioEngine.output), previewNotes({ bank: 0 }));
+  } catch (e) {
+    if (id === asked) notify(`Couldn't play ${plugin.name}: ${errorText(e)}`, 'error');
+  }
+}
+
+/** stops the plugin being heard: the instruments are no longer showing */
+export function stopPluginPreview(): void {
+  closePlugin(PREVIEW_PLUGIN);
 }
 
 /** plays `notes` on `inst`, cutting the last preview, and lets it go after its tail */

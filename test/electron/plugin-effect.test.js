@@ -1,5 +1,5 @@
 // VST3 plugins in the app (Chordinal PRD §19), run headless against Surge XT when it's installed: as a track's
-// instrument, picked in the Sound tab, it plays the track's notes into an export; as an effect in a track's strip
+// instrument, picked in the side panel's Sound tab, it plays the track's notes into an export; as an effect in a track's strip
 // (§19.8), added from + Effect, it changes the exported sound, and the export still starts on the beat, its delay trimmed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -93,11 +93,13 @@ async function withApp(fn)
     }
 }
 
-test('an instrument plugin picked in the Sound tab plays the track\'s note into an export', { skip: skip(SYNTH), timeout: 120000 }, ()=> withApp(async (page, exportWav)=>
+test('an instrument plugin picked in the side panel’s Sound tab plays the track\'s note into an export', { skip: skip(SYNTH), timeout: 120000 }, ()=> withApp(async (page, exportWav)=>
 {
     const library = await exportWav();
-    await page.getByRole('tab', { name: 'Sound' }).click();
-    await page.getByRole('button', { name: 'Use a Plugin…' }).click();
+    await page.getByRole('region', { name: 'Browser' }).getByRole('button', { name: 'Sound' }).click();
+    // the plugins may have been looked for already, when the Instruments tab showed
+    const look = page.getByRole('button', { name: 'Use a Plugin…' });
+    if (await look.count()) await look.click();
     await page.getByLabel('Instrument plugin').selectOption({ label: 'Surge XT (Surge Synth Team)' });
     await page.getByRole('button', { name: 'Open Plugin Window' }).waitFor();
     const synth = await exportWav();
@@ -105,6 +107,17 @@ test('an instrument plugin picked in the Sound tab plays the track\'s note into 
     assert.ok(Math.abs(onset(synth) - onset(library)) < 48000 * 0.02, `on the beat: ${onset(library)} and ${onset(synth)}`);
     const diff = library.reduce((m, x, i)=> Math.max(m, Math.abs(x - (synth[i] ?? 0))), 0);
     assert.ok(diff > 0.01, 'not the library\'s sound');
+}));
+
+test('an instrument plugin in the Instruments browser is heard on a click and put on the track on a double-click', { skip: skip(SYNTH), timeout: 120000 }, ()=> withApp(async (page)=>
+{
+    const browser = page.getByRole('region', { name: 'Browser' });
+    await browser.getByRole('button', { name: 'Instruments' }).click();
+    await browser.getByRole('heading', { name: 'Plugins' }).waitFor();
+    const synth = browser.getByText('Surge XT', { exact: true });
+    await synth.click();
+    await synth.dblclick();
+    await until('the track plays Surge XT', ()=> page.getByTitle('Instrument').filter({ hasText: 'Surge XT' }).count().then(n => n > 0));
 }));
 
 test('an effect plugin added to a track changes its exported sound, and the export starts on the beat', { skip: skip(EFFECT), timeout: 120000 }, ()=> withApp(async (page, exportTo)=>

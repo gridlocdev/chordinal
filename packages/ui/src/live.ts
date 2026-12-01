@@ -14,6 +14,7 @@ import {
   createSampler,
   createSynth,
   createPluginInstrument,
+  onPluginKey,
   effectChain,
   openPlugin,
   pluginsAvailable,
@@ -437,32 +438,38 @@ export function startLive(): void {
     chain.tempo(bpm, audioEngine.context.currentTime);
     master?.tempo(bpm, audioEngine.context.currentTime);
   });
+  /** a note or octave key pressed: plays it, or moves the keys an octave */
+  const keyDown = (code: string) => {
+    const shift = OCTAVE_KEYS[code];
+    if (shift !== undefined) {
+      setSettings({ octave: Math.max(OCTAVES[0], Math.min(OCTAVES[1], settings.value.octave + shift)) });
+      return;
+    }
+    const semitones = NOTE_KEYS[code];
+    if (semitones === undefined) return;
+    const key = octaveC(settings.value.octave) + semitones;
+    typed.set(code, key);
+    press(key);
+    played(key, true, KEY_VELOCITY);
+  };
+  const keyUp = (code: string) => {
+    const key = typed.get(code);
+    if (key === undefined) return;
+    typed.delete(code);
+    release(key);
+    played(key, false);
+  };
   addEventListener('keydown', (e) => {
     const kind = musicalKey(e);
     if (!kind) return;
     // the key is a note now, so nothing else may answer it: unhandled keys go on to the menu bar, which on macOS answers
     // its plain-letter shortcuts (A, M, R…) itself, and to a focused select, which jumps to the option with that letter
     e.preventDefault();
-    if (e.repeat || kind === 'letter') return;
-    if (kind === 'octave') {
-      const shift = OCTAVE_KEYS[e.code]!;
-      const octave = Math.max(OCTAVES[0], Math.min(OCTAVES[1], settings.value.octave + shift));
-      setSettings({ octave });
-      return;
-    }
-    const semitones = NOTE_KEYS[e.code]!;
-    const key = octaveC(settings.value.octave) + semitones;
-    typed.set(e.code, key);
-    press(key);
-    played(key, true, KEY_VELOCITY);
+    if (!e.repeat && kind !== 'letter') keyDown(e.code);
   });
-  addEventListener('keyup', (e) => {
-    const key = typed.get(e.code);
-    if (key === undefined) return;
-    typed.delete(e.code);
-    release(key);
-    played(key, false);
-  });
+  addEventListener('keyup', (e) => keyUp(e.code));
+  // the same keys typed in a plugin's own window play the selected track, wherever Chordinal's focus was (PRD §19.5)
+  onPluginKey((what, code) => (what === 'down' ? keyDown(code) : what === 'up' ? keyUp(code) : undefined));
   // keys held when the window loses focus never come up
   addEventListener('blur', releaseAll);
   midi.on((m) => {
