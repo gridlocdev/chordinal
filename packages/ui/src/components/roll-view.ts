@@ -7,7 +7,11 @@ import { settings } from '../store.ts';
 export const GUTTER = 52; // px of keyboard at the left
 export const STRIP = 26; // px of chord names above the lanes
 export const PPB: readonly [min: number, max: number] = [4, 400];
+/** a key lane's height at the default zoom, and how far a vertical zoom goes either way */
 export const LANE_H = 12;
+export const LANE_HS: readonly [min: number, max: number] = [6, 40];
+/** the roll's zoom when it opens and after Reset Piano Roll Zoom */
+export const DEFAULT_PPB = 40;
 export const VEL_H = 44;
 export const EDGE = 5; // px at a note's right edge that resize it
 
@@ -17,18 +21,19 @@ export interface RollPoint {
   key: number;
 }
 
-/** what's shown: from beat, px per beat, and the key at the bottom */
+/** what's shown: from beat, px per beat, the key at the bottom, and a key lane's height (LANE_H if not given) */
 export interface RollView {
   from: number;
   ppb: number;
   low: number;
+  laneH?: number;
 }
 
 /** a selection rectangle being dragged out: two corners */
 export const band: Signal<{ a: RollPoint; b: RollPoint } | null> = signal(null);
 /** a cut being dragged out with Alt: the beat it cuts at, across the keys from k0 to k1 */
 export const knife: Signal<{ beat: number; k0: number; k1: number } | null> = signal(null);
-export const view: Signal<RollView> = signal({ from: 0, ppb: 40, low: 48 });
+export const view: Signal<RollView> = signal({ from: 0, ppb: DEFAULT_PPB, low: 48, laneH: LANE_H });
 
 /** the key lanes: the lowest and highest key shown, a lane's height, and the top of a key's lane */
 export interface Lanes {
@@ -52,11 +57,15 @@ export interface RollGeometry {
 }
 
 /** a view's geometry for a canvas of w × h */
-export function rollGeometry({ from, ppb, low }: RollView, w: number, h: number): RollGeometry {
+export function rollGeometry(
+  { from, ppb, low, laneH = LANE_H }: RollView,
+  w: number,
+  h: number,
+): RollGeometry {
   const top = STRIP + 4,
     bottom = h - VEL_H;
-  const rows = Math.ceil((bottom - top) / LANE_H);
-  const L: Lanes = { lo: low, hi: low + rows - 1, laneH: LANE_H, y: (k) => bottom - (k - low + 1) * LANE_H };
+  const rows = Math.ceil((bottom - top) / laneH);
+  const L: Lanes = { lo: low, hi: low + rows - 1, laneH, y: (k) => bottom - (k - low + 1) * laneH };
   return {
     L,
     top,
@@ -67,9 +76,26 @@ export function rollGeometry({ from, ppb, low }: RollView, w: number, h: number)
     ppb,
     x: (b) => GUTTER + (b - from) * ppb,
     beatAt: (x) => from + (x - GUTTER) / ppb,
-    keyAt: (y) => low + Math.floor((bottom - y) / LANE_H),
+    keyAt: (y) => low + Math.floor((bottom - y) / laneH),
   };
 }
+
+/** the view zoomed in or out on the keys by `factor`, keeping the key `fromBottom` px above the lanes' bottom where it
+ * is (PRD §5.14) */
+export function zoomKeys(v: RollView, factor: number, fromBottom: number): RollView {
+  const h = v.laneH ?? LANE_H,
+    laneH = Math.max(LANE_HS[0], Math.min(LANE_HS[1], h * factor)),
+    at = v.low + fromBottom / h;
+  return { ...v, laneH, low: Math.max(0, Math.min(115, Math.round(at - fromBottom / laneH))) };
+}
+
+/** the roll back to its opening zoom, across and up and down, keeping the beat at its left edge */
+export function resetRollZoom(): void {
+  view.value = { ...view.value, ppb: DEFAULT_PPB, laneH: LANE_H };
+}
+
+/** whether the roll is zoomed from where it opens */
+export const zoomed = (v: RollView): boolean => v.ppb !== DEFAULT_PPB || (v.laneH ?? LANE_H) !== LANE_H;
 
 /** the view's geometry for a canvas of w × h */
 export const geometry = (w: number, h: number): RollGeometry => rollGeometry(view.value, w, h);

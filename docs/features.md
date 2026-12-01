@@ -50,7 +50,7 @@ Effects play in the list's order, before **Humanize**. Play, the exports and the
 
 ## Editing
 
-Draw, move, resize and delete notes and their velocity in the piano roll, on a grid or free, or steps in the step grid. In the piano roll, `Alt`-drag across notes to slice them where the line is, and `Cmd`-drag (`Ctrl`-drag on Windows and Linux) over notes to delete them. Move, copy, split and delete clips, add and delete tracks, and change the tempo and meter. Everything can be undone. The keys and mouse actions for each are in [Controls](controls.md).
+Draw, move, resize and delete notes and their velocity in the piano roll, on a grid or free, or steps in the step grid. In the piano roll, `Alt`-drag across notes to slice them where the line is, and `Cmd`-drag (`Ctrl`-drag on Windows and Linux) over notes to delete them. Thin, brighter and thick lines mark the grid's steps, the beats and the bars. `Cmd V` pastes copied notes under the mouse. Pinch to zoom the roll across the beats, or pinch over its keyboard (or with `Alt` held) to make the keys taller or shorter; **Reset Zoom** in its toolbar puts it back. Move, copy, split and delete clips, add and delete tracks, and change the tempo and meter. Everything can be undone. The keys and mouse actions for each are in [Controls](controls.md).
 
 ## Drums and patterns
 

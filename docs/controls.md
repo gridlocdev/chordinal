@@ -100,7 +100,8 @@ Plain keys (Space, `Q`, `R`, the arrows) wait while a text field has the focus, 
 | Press a dialog's main button (**Export**, **Done**, the answer to a question) from anywhere in it; never one that discards or writes over something, such as **Discard** or **Replace** | `⌘↩` (`Ctrl+Enter` on Windows and Linux) |
 | Draw, move or resize a note without the grid | hold `Alt` once you've started dragging |
 | Copy a clip as you drag it | `Alt` drag |
-| Zoom with the scroll wheel | `Cmd` + scroll (`Ctrl` + scroll on Windows and Linux) |
+| Zoom with the scroll wheel | `Cmd` + scroll (`Ctrl` + scroll on Windows and Linux), or pinch on a trackpad |
+| Make the piano roll's keys taller or shorter | pinch, or `Cmd` + scroll, over the roll's keyboard, or anywhere in the roll with `Alt` held |
 
 ## Mouse and MIDI
 

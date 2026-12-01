@@ -12,6 +12,8 @@ import {
   STRIP,
   VEL_H,
   LANE_H,
+  LANE_HS,
+  zoomKeys,
   dragNote,
   velocityAt,
   notesInBand,
@@ -127,4 +129,16 @@ test('what a drag carries: an instrument, read back only when it is one', () => 
   assert.equal(carries({ dataTransfer: { types: ['Files'] } }, PRESET), false);
   assert.equal(carries({ dataTransfer: null }, PRESET), false);
   assert.equal(carries({}, PRESET), false);
+});
+
+test('zooming the piano roll up and down keeps the key under the pointer, within its limits', () => {
+  const v = { from: 0, ppb: 40, low: 48, laneH: LANE_H };
+  const taller = zoomKeys(v, 2, 120); // 120 px above the lanes' bottom: key 58 at 12 px a lane
+  assert.equal(taller.laneH, 24);
+  assert.equal(taller.low + 120 / 24, 58, 'the same key under the pointer');
+  assert.equal(zoomKeys(v, 100, 0).laneH, LANE_HS[1]);
+  assert.equal(zoomKeys(v, 0.01, 0).laneH, LANE_HS[0]);
+  const G = rollGeometry(taller, 800, 400);
+  assert.equal(G.L.laneH, 24);
+  assert.equal(G.keyAt(G.L.y(60) + 1), 60);
 });

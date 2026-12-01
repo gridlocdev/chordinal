@@ -117,6 +117,7 @@ export const viewMenu = (first: MenuEntry[] = []): Menu => ({
     item('zoomIn'),
     item('zoomOut'),
     item('fit'),
+    item('resetRollZoom'),
     '-',
     item('follow'),
     item('ghosts'),

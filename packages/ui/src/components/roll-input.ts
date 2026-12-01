@@ -16,8 +16,10 @@ import {
   GUTTER,
   STRIP,
   PPB,
+  LANE_H,
   VEL_H,
   EDGE,
+  zoomKeys,
   band,
   knife,
   view,
@@ -59,19 +61,27 @@ export interface RollPress extends RollMove {
   currentTarget: RollTarget;
 }
 
-/** the wheel scrolls (Shift: across); Cmd/Ctrl + wheel zooms around the pointer */
+/** the wheel scrolls (Shift: across); a pinch, or Cmd/Ctrl + wheel, zooms around the pointer: across the beats, or up
+ * and down the keys over the roll's keyboard or with Alt held (PRD §5.14) */
 export function wheel(e: WheelEvent & { currentTarget: Element }): void {
   e.preventDefault();
   const v = view.value;
-  if (e.metaKey || e.ctrlKey) {
-    const r = e.currentTarget.getBoundingClientRect(),
-      x = e.clientX - r.left - GUTTER,
-      at = v.from + x / v.ppb;
+  const r = e.currentTarget.getBoundingClientRect(),
+    x = e.clientX - r.left - GUTTER;
+  if ((e.metaKey || e.ctrlKey) && (e.altKey || x < 0)) {
+    const G = geometry(r.width, r.height);
+    view.value = zoomKeys(v, Math.exp(-e.deltaY * 0.01), G.bottom - (e.clientY - r.top));
+  } else if (e.metaKey || e.ctrlKey) {
+    const at = v.from + x / v.ppb;
     const ppb = Math.max(PPB[0], Math.min(PPB[1], v.ppb * Math.exp(-e.deltaY * 0.004)));
     view.value = { ...v, ppb, from: Math.max(0, at - x / ppb) };
   } else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))
     view.value = { ...v, from: Math.max(0, v.from + (e.deltaX || e.deltaY) / v.ppb) };
-  else view.value = { ...v, low: Math.max(0, Math.min(115, v.low - Math.round(e.deltaY / 12))) };
+  else
+    view.value = {
+      ...v,
+      low: Math.max(0, Math.min(115, v.low - Math.round(e.deltaY / (v.laneH ?? LANE_H)))),
+    };
 }
 
 /** Cmd on a Mac, Ctrl elsewhere (on a Mac, Ctrl-click is a right-click) */

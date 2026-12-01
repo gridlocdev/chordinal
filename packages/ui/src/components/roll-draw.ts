@@ -11,7 +11,7 @@ import { notesOf, canonicalIds, isPicked } from '../notes.ts';
 import { rgba } from './canvas.ts';
 import { palette, alpha } from '../theme.ts';
 import type { Palette } from '../theme.ts';
-import { GUTTER, STRIP, LANE_H, VEL_H, band, knife, geometry } from './roll-view.ts';
+import { GUTTER, STRIP, VEL_H, band, knife, geometry } from './roll-view.ts';
 import type { Lanes } from './roll-view.ts';
 
 const FONT = '-apple-system, system-ui, sans-serif';
@@ -199,7 +199,7 @@ export function drawRoll(
           b = G.x(b0 + Math.min(n.beats, clip.beats - n.beat)),
           y = G.L.y(n.key);
         if (b < GUTTER || a > w || y < G.top - 1 || y >= G.bottom) continue;
-        g.fillRect(a + 0.5, y + 3, Math.max(2, b - a - 1), LANE_H - 6);
+        g.fillRect(a + 0.5, y + 3, Math.max(2, b - a - 1), G.L.laneH - 6);
       }
     }
   // notes, and their velocities below
@@ -218,12 +218,12 @@ export function drawRoll(
     if (y >= G.top - 1 && y < G.bottom) {
       g.fillStyle = rgba(track.color, 0.35 + 0.6 * Math.min(1, (n.vel ?? 90) / 127));
       g.beginPath();
-      g.roundRect(a + 0.5, y + 1, Math.max(2, b - a - 1), LANE_H - 2, 2);
+      g.roundRect(a + 0.5, y + 1, Math.max(2, b - a - 1), G.L.laneH - 2, 2);
       g.fill();
       if (sel) {
         g.strokeStyle = C.selected;
         g.lineWidth = 1.5;
-        g.strokeRect(a + 0.5, y + 1, Math.max(2, b - a - 1), LANE_H - 2);
+        g.strokeRect(a + 0.5, y + 1, Math.max(2, b - a - 1), G.L.laneH - 2);
       }
     }
     const vh = (VEL_H - 6) * (n.vel / 127);
@@ -240,7 +240,7 @@ export function drawRoll(
         y = G.L.y(n.key);
       if (b < GUTTER || a > w || y < G.top - 1 || y >= G.bottom) continue;
       g.beginPath();
-      g.roundRect(a + 0.5, y + 1, Math.max(2, b - a - 1), LANE_H - 2, 2);
+      g.roundRect(a + 0.5, y + 1, Math.max(2, b - a - 1), G.L.laneH - 2, 2);
       g.fill();
     }
   }
@@ -249,7 +249,7 @@ export function drawRoll(
     const x0 = G.x(Math.min(box.a.beat, box.b.beat)),
       x1 = G.x(Math.max(box.a.beat, box.b.beat));
     const y0 = G.L.y(Math.max(box.a.key, box.b.key)),
-      y1 = G.L.y(Math.min(box.a.key, box.b.key)) + LANE_H;
+      y1 = G.L.y(Math.min(box.a.key, box.b.key)) + G.L.laneH;
     g.fillStyle = C.band;
     g.fillRect(x0, y0, x1 - x0, y1 - y0);
     g.strokeStyle = C.bandEdge;
@@ -263,7 +263,7 @@ export function drawRoll(
     g.lineWidth = 2;
     g.beginPath();
     g.moveTo(x, G.L.y(Math.max(line.k0, line.k1)));
-    g.lineTo(x, G.L.y(Math.min(line.k0, line.k1)) + LANE_H);
+    g.lineTo(x, G.L.y(Math.min(line.k0, line.k1)) + G.L.laneH);
     g.stroke();
   }
   g.restore();

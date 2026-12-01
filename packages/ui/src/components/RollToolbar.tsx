@@ -3,6 +3,7 @@ import { barAt } from '@chordinal/daw';
 import { findClip } from '@chordinal/daw';
 import { project, selectedClip, selectedTrack, settings, setSettings } from '../store.ts';
 import { GRIDS } from '../notes.ts';
+import { resetRollZoom, view, zoomed } from './roll-view.ts';
 
 export function RollToolbar() {
   const t = selectedTrack.value,
@@ -27,6 +28,15 @@ export function RollToolbar() {
           ? `${t.name}${clip ? ` · clip at bar ${barAt(project.value.meters, clip.start).bar + 1}` : ''}`
           : 'Select a track'}
       </span>
+      <span class="sep" />
+      <button
+        type="button"
+        disabled={!zoomed(view.value)}
+        title="Put the piano roll back to its usual size (pinch, or Cmd and the scroll wheel, zooms it; over the keys or with Alt, up and down)"
+        onClick={resetRollZoom}
+      >
+        Reset Zoom
+      </button>
       <span class="sep" />
       <label title="A click while recording, after the count-in">
         <input

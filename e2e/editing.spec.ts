@@ -133,6 +133,32 @@ test.describe('Editing', () => {
     expect(errors).toEqual([]);
   });
 
+  test("a pinch over the roll's keyboard makes the keys taller, and Reset Zoom puts them back", async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await openApp(page);
+    await trackHeader(page, 'Grand Piano').click();
+    await page.getByRole('tab', { name: 'Piano Roll' }).click();
+    const roll = page.getByTestId('piano-roll');
+    const box = (await roll.boundingBox())!;
+    const reset = page.getByRole('button', { name: 'Reset Zoom' });
+    await expect(reset).toBeDisabled();
+    const before = await roll.screenshot();
+
+    // a trackpad pinch comes as the wheel with Ctrl held
+    await page.mouse.move(box.x + GUTTER / 2, box.y + box.height / 2);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -60);
+    await page.keyboard.up('Control');
+    await expect(reset).toBeEnabled();
+    expect((await roll.screenshot()).equals(before), 'the keys are taller').toBe(false);
+
+    await reset.click();
+    await expect(reset).toBeDisabled();
+    expect(errors).toEqual([]);
+  });
+
   test("a key pressed on the roll's keyboard or typed lights its row while it sounds", async ({ page }) => {
     const errors = watchErrors(page);
     await openApp(page);
