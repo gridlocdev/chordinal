@@ -253,6 +253,7 @@ export {
   LANE_HS,
   DEFAULT_PPB,
   zoomKeys,
+  revealClip,
   zoomed,
   resetRollZoom,
   PPB,

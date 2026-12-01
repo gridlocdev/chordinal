@@ -3,6 +3,7 @@
 // one is untouched), so undo is a list of earlier projects. Knows nothing of how a project was made.
 import { beatToSeconds, secondsToBeat } from '@chordinal/lib';
 import type { TempoSegment } from '@chordinal/lib';
+import { barAt } from './meter.ts';
 import type { MeterChange } from './meter.ts';
 
 /** beat is from the clip's start; extra fields are marks a MIDI FX may read (vibrato, ornament …) */
@@ -393,6 +394,22 @@ export function updateClip(p: Project, trackId: string, clipId: string, patch: P
   }));
   if (!next.pattern || next.pattern !== old.pattern || LINKED.every((k) => next[k] === old[k])) return out;
   return spreadPattern(out, next);
+}
+
+/** whole bars from `start` to the end of the last note, at least one bar (PRD §5.15) */
+export function fitBeats(meters: MeterChange[], start: number, notes: readonly Note[]): number {
+  const end = Math.max(0, ...notes.map((n) => n.beat + n.beats));
+  const bar = barAt(meters, start + Math.max(end, 1e-6) - 1e-6);
+  return bar.start + bar.beatsPerBar - start;
+}
+
+/** A clip's length once its notes become `notes`: it grows to hold a note past its end, and shrinks with
+ * its notes only when it was exactly as long as they needed, so a clip made longer on purpose stays (PRD §5.15). */
+export function refitBeats(meters: MeterChange[], clip: Clip, notes: readonly Note[]): number {
+  const was = fitBeats(meters, clip.start, clip.notes),
+    now = fitBeats(meters, clip.start, notes);
+  if (now > clip.beats + 1e-9) return now;
+  return Math.abs(was - clip.beats) < 1e-9 && now < clip.beats ? now : clip.beats;
 }
 
 // ── patterns ────────────────────────────────────────────────────────────────────────────────────────────────────────

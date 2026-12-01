@@ -141,6 +141,8 @@ export {
   trackNotes,
   unlinked,
   updateClip,
+  fitBeats,
+  refitBeats,
   updateTrack,
 } from './project.ts';
 export type {

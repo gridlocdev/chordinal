@@ -3,7 +3,7 @@ import { barAt } from '@chordinal/daw';
 import { findClip } from '@chordinal/daw';
 import { project, selectedClip, selectedTrack, settings, setSettings } from '../store.ts';
 import { GRIDS } from '../notes.ts';
-import { resetRollZoom, view, zoomed } from './roll-view.ts';
+import { resetRollZoom, view, zoomed, paintMode } from './roll-view.ts';
 
 export function RollToolbar() {
   const t = selectedTrack.value,
@@ -28,6 +28,17 @@ export function RollToolbar() {
           ? `${t.name}${clip ? ` · clip at bar ${barAt(project.value.meters, clip.start).bar + 1}` : ''}`
           : 'Select a track'}
       </span>
+      <span class="sep" />
+      <label title="A drag on empty space lays a note on each step, as long as the last note drawn">
+        <input
+          type="checkbox"
+          checked={paintMode.value}
+          onChange={(e) => {
+            paintMode.value = e.currentTarget.checked;
+          }}
+        />{' '}
+        Paint
+      </label>
       <span class="sep" />
       <button
         type="button"

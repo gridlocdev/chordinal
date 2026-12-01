@@ -1,5 +1,5 @@
-// A canvas that redraws itself: `draw` runs inside a signal effect, so it runs again whenever a signal it read
-// changes, whenever the component renders (new props), and whenever the canvas is resized. Drawing is in CSS
+// A canvas that redraws itself: `draw` runs inside a signal effect, so it runs again (on the next frame) whenever a
+// signal it read changes, whenever the component renders (new props), and whenever the canvas is resized. Drawing is in CSS
 // pixels; the backing store follows the screen's density.
 import { useEffect, useRef } from 'preact/hooks';
 import type { RefObject } from 'preact';
@@ -25,7 +25,9 @@ export function useCanvas(draw: Draw): RefObject<HTMLCanvasElement | null> {
       size.value = { w: Math.round(r.width), h: Math.round(r.height) };
     });
     observer.observe(canvas);
-    const stop = effect(() => {
+    // Draws inside an effect, so it follows the signals it reads; when one changes, the next draw waits for the next
+    // frame, so a burst of changes (a pinch, a fast drag) draws once per frame (PRD §5.20)
+    const paint = () => {
       const { w, h } = size.value;
       void rendered.value;
       if (!w || !h) return;
@@ -41,7 +43,28 @@ export function useCanvas(draw: Draw): RefObject<HTMLCanvasElement | null> {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
       drawRef.current(g, w, h);
-    });
+    };
+    let stopEffect: (() => void) | undefined,
+      frame = 0;
+    const watch = () => {
+      frame = 0;
+      let first = true;
+      stopEffect = effect(() => {
+        if (first) {
+          first = false;
+          paint();
+          return;
+        }
+        stopEffect?.();
+        stopEffect = undefined;
+        if (!frame) frame = requestAnimationFrame(watch);
+      });
+    };
+    watch();
+    const stop = () => {
+      stopEffect?.();
+      if (frame) cancelAnimationFrame(frame);
+    };
     return () => {
       stop();
       observer.disconnect();

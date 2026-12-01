@@ -8,11 +8,11 @@
 // Right-click a note or the background for more. Everything snaps to the grid picked in the toolbar (RollToolbar, in the editor's bar); hold Alt once a drag
 // has started to place freely. Changing the letter keys' octave (Z, X) scrolls their keys into view. Press a key in the gutter to hear it (drag to glide across keys); its lane lights while it sounds. The wheel scrolls (Shift: across), Cmd/Ctrl + wheel zooms.
 import { useEffect, useRef } from 'preact/hooks';
-import { project, selected, selectedTrack, picked, settings } from '../store.ts';
+import { project, selected, selectedTrack, selectedClip, picked, settings } from '../store.ts';
 import { focus } from '../focus.ts';
 import { typedRange } from '../live.ts';
 import { useCanvas } from './canvas.ts';
-import { view, geometry, showKeys } from './roll-view.ts';
+import { view, geometry, showKeys, revealClip, GUTTER } from './roll-view.ts';
 import { drawRoll } from './roll-draw.ts';
 import { wheel, down, hover, leave, menu } from './roll-input.ts';
 import { RollPlayhead } from './RollPlayhead.tsx';
@@ -41,6 +41,15 @@ function Roll() {
     const L = geometry(r.width, r.height).L;
     view.value = showKeys(view.value, lo, hi, L.hi - L.lo); // the top lane may be cut off
   }, [octave]);
+  // a clip picked (in the arrangement or here) scrolls into view with its notes, when it isn't already (PRD §5.19)
+  const clipId = selectedClip.value?.track === track?.id ? selectedClip.value?.clip : undefined;
+  useEffect(() => {
+    const clip = track?.clips.find((c) => c.id === clipId),
+      r = ref.current?.getBoundingClientRect();
+    if (!clip || !r) return;
+    const G = geometry(r.width, r.height);
+    view.value = revealClip(view.value, clip, (r.width - GUTTER) / G.ppb, G.L.hi - G.L.lo);
+  }, [clipId]);
   return (
     <div
       class="roll"
@@ -51,7 +60,7 @@ function Roll() {
       tabIndex={0}
       aria-label="Piano roll"
       onFocus={(e) => e.target === e.currentTarget && (focus.value = 'roll')}
-      onWheel={wheel}
+      onWheel={(e) => wheel(e, track)}
       onPointerDown={(e) => down(e, p, track)}
       onPointerMove={(e) => hover(e, track)}
       onPointerLeave={leave}

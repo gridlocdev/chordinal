@@ -133,6 +133,47 @@ test.describe('Editing', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a note drawn past a clip grows it, the status bar names the key and place under the mouse, and Paint lays a note on each step', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await openApp(page);
+    await trackHeader(page, 'Grand Piano').click();
+    await page.getByRole('tab', { name: 'Piano Roll' }).click();
+    const roll = page.getByTestId('piano-roll');
+    const box = (await roll.boundingBox())!;
+    const y = STRIP + 40;
+
+    // a note at the start makes a one-bar clip; one in the next bar goes into it, and it grows to two bars
+    await clickAt(page, 'piano-roll', GUTTER + 4, y);
+    await clickAt(page, 'piano-roll', GUTTER + 5 * 40 + 4, y);
+    await page.mouse.move(box.x + GUTTER + 6 * 40 + 4, box.y + y);
+    await expect(page.locator('.status-bar .pointer')).toHaveText(/^[A-G]#?-?\d · 2\.3/);
+
+    // Paint: one drag from beat 8 to past beat 10 lays a note on each step it passes
+    await page.getByRole('checkbox', { name: 'Paint' }).check();
+    await page.mouse.move(box.x + GUTTER + 8 * 40 + 4, box.y + y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + GUTTER + 9 * 40 + 4, box.y + y, { steps: 4 });
+    await page.mouse.move(box.x + GUTTER + 10 * 40 + 4, box.y + y, { steps: 4 });
+    await page.mouse.up();
+
+    await saveAs(page, 'Grown');
+    const text = (await storedProject(page, 'Grown')) ?? '';
+    const piano = (
+      JSON.parse(text) as { tracks: { name: string; clips: { beats: number }[] }[] }
+    ).tracks.find((t) => t.name === 'Grand Piano');
+    expect(
+      piano?.clips.map((c) => c.beats),
+      'one clip, grown to three bars by the painted notes',
+    ).toEqual([12]);
+    expect(
+      savedNotes(text, 'Grand Piano').length,
+      'two drawn, at least three painted',
+    ).toBeGreaterThanOrEqual(5);
+    expect(errors).toEqual([]);
+  });
+
   test("a pinch over the roll's keyboard makes the keys taller, and Reset Zoom puts them back", async ({
     page,
   }) => {

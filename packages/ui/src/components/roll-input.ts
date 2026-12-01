@@ -9,7 +9,15 @@ import { seek } from '../player.ts';
 import { press, release } from '../live.ts';
 import { focus } from '../focus.ts';
 import { rollPointer } from '../clipboard.ts';
-import { noteId, notesOf, changeNotes, canonicalClip, isPicked, pickedNotes } from '../notes.ts';
+import {
+  noteId,
+  notesOf,
+  changeNotes,
+  canonicalClip,
+  isPicked,
+  pickedNotes,
+  nudgeVelocity,
+} from '../notes.ts';
 import type { PlacedNote } from '../notes.ts';
 import { noteMenu, rollMenu } from '../context-menus.ts';
 import {
@@ -26,12 +34,56 @@ import {
   geometry,
   snap,
   snapToGrid,
+  paintMode,
+  rollHover,
 } from './roll-view.ts';
 import type { RollGeometry } from './roll-view.ts';
 import { cutsAt, dragNote, notesInBand, sliceNote, velocityAt } from './roll-edit.ts';
 import type { NoteDrag } from './roll-edit.ts';
 
 const NEW_VEL = 90;
+
+/** how long a drawn note is: as long as the last note drawn, resized or clicked, or a grid step at first (PRD §5.16) */
+let lastLength: number | null = null;
+export const noteLength = (): number => lastLength ?? settings.value.grid;
+
+/** px from the roll's left (past the keys) or right edge where a drag scrolls across */
+const EDGE_ZONE = 24;
+
+/** While a drag holds the pointer near the roll's left or right edge, scrolls across each frame and re-runs the
+ * drag's move, so a note or a selection box can go past what is in view (PRD §5.17). */
+function edgeScroll(r: { left: number; width: number }, move: (m: RollMove) => void) {
+  let last: RollMove | null = null,
+    frame = 0;
+  const raf = globalThis.requestAnimationFrame?.bind(globalThis);
+  const speed = (m: RollMove): number => {
+    const x = m.clientX - r.left;
+    if (x < GUTTER + EDGE_ZONE) return x - (GUTTER + EDGE_ZONE);
+    return Math.max(0, x - (r.width - EDGE_ZONE));
+  };
+  const tick = () => {
+    frame = 0;
+    const s = last && speed(last);
+    if (!last || !s) return;
+    const v = view.value,
+      from = Math.max(0, v.from + (s * 0.4) / v.ppb);
+    if (from === v.from) return;
+    view.value = { ...v, from };
+    move(last);
+    frame = raf?.(tick) ?? 0;
+  };
+  return {
+    at(m: RollMove) {
+      last = m;
+      if (!frame && speed(m) && raf) frame = raf(tick);
+    },
+    stop() {
+      last = null;
+      if (frame) globalThis.cancelAnimationFrame(frame);
+      frame = 0;
+    },
+  };
+}
 
 /** what a drag reads of each pointer move */
 export interface RollMove {
@@ -61,10 +113,11 @@ export interface RollPress extends RollMove {
   currentTarget: RollTarget;
 }
 
-/** the wheel scrolls (Shift: across); a pinch, or Cmd/Ctrl + wheel, zooms around the pointer: across the beats, or up
+/** the wheel scrolls (Shift: across; Alt over a note: its velocity); a pinch, or Cmd/Ctrl + wheel, zooms around the pointer: across the beats, or up
  * and down the keys over the roll's keyboard or with Alt held (PRD §5.14) */
-export function wheel(e: WheelEvent & { currentTarget: Element }): void {
+export function wheel(e: WheelEvent & { currentTarget: Element }, track: Track | null = null): void {
   e.preventDefault();
+  if (e.altKey && !e.metaKey && !e.ctrlKey && track && wheelVelocity(e, track)) return;
   const v = view.value;
   const r = e.currentTarget.getBoundingClientRect(),
     x = e.clientX - r.left - GUTTER;
@@ -82,6 +135,32 @@ export function wheel(e: WheelEvent & { currentTarget: Element }): void {
       ...v,
       low: Math.max(0, Math.min(115, v.low - Math.round(e.deltaY / (v.laneH ?? LANE_H)))),
     };
+}
+
+/** Alt + the wheel over a note plays it harder (up) or softer (down): every picked note, when it is picked, or else
+ * that note alone; a run of turns over the same notes is one undo step (PRD §5.21) */
+function wheelVelocity(e: WheelEvent & { currentTarget: Element }, track: Track): boolean {
+  const { hit } = noteAt(e, track);
+  if (!hit) return false;
+  const d =
+    -Math.sign(e.deltaY || e.deltaX) *
+    Math.max(1, Math.min(8, Math.round(Math.abs(e.deltaY || e.deltaX) / 10)));
+  if (!d) return true;
+  if (isPicked(track, hit.clip.id, hit.i))
+    return (nudgeVelocity(d, `wheel-vel-${[...picked.value].join()}`), true);
+  const cid = canonicalClip(track, hit.clip.id);
+  changeNotes(
+    track.id,
+    new Map([
+      [
+        cid,
+        (notes: Note[]) =>
+          notes.map((n, i) => (i === hit.i ? { ...n, vel: Math.max(1, Math.min(127, n.vel + d)) } : n)),
+      ],
+    ]),
+    `wheel-vel-${noteId(cid, hit.i)}`,
+  );
+  return true;
 }
 
 /** Cmd on a Mac, Ctrl elsewhere (on a Mac, Ctrl-click is a right-click) */
@@ -175,17 +254,24 @@ export function down(e: RollPress, p: Project, track: Track | null): void {
     const was = picked.value,
       a = { beat: b, key };
     const drag = (m: RollMove) => {
-      const c = { beat: G.beatAt(m.clientX - r.left), key: G.keyAt(m.clientY - r.top) };
+      const g = geometry(r.width, r.height),
+        c = { beat: g.beatAt(m.clientX - r.left), key: g.keyAt(m.clientY - r.top) };
       band.value = { a, b: c };
       picked.value = new Set([...was, ...notesInBand(all, a, c).map((o) => noteId(o.clip.id, o.i))]);
     };
+    const scroll = edgeScroll(r, drag),
+      moved = (m: RollMove) => {
+        drag(m);
+        scroll.at(m);
+      };
     const done = () => {
+      scroll.stop();
       band.value = null;
-      el.removeEventListener('pointermove', drag);
+      el.removeEventListener('pointermove', moved);
       el.removeEventListener('pointerup', done);
       el.removeEventListener('pointercancel', done);
     };
-    el.addEventListener('pointermove', drag);
+    el.addEventListener('pointermove', moved);
     el.addEventListener('pointerup', done);
     el.addEventListener('pointercancel', done);
     return;
@@ -193,6 +279,12 @@ export function down(e: RollPress, p: Project, track: Track | null): void {
     // a new note, in the clip under it or a new bar's clip: the clip, the note and dragging its length are one undo step
     let clip: Clip | undefined = track.clips.findLast((c) => b >= c.start && b < c.start + c.beats);
     const start = Math.max(0, snap(b - (e.altKey ? 0 : settings.value.grid / 2), e));
+    // the bar just past the selected clip's end grows that clip (PRD §5.15)
+    const sel =
+      selectedClip.value?.track === track.id
+        ? track.clips.find((c) => c.id === selectedClip.value?.clip)
+        : undefined;
+    if (!clip && sel && barAt(p.meters, b).start === barAt(p.meters, sel.start + sel.beats).start) clip = sel;
     if (!clip) {
       const bar = barAt(p.meters, b);
       const made: Clip = { id: newId(p, 'c'), start: bar.start, beats: bar.beatsPerBar, notes: [] };
@@ -201,7 +293,7 @@ export function down(e: RollPress, p: Project, track: Track | null): void {
     }
     const note: Note = {
       beat: Math.max(0, start - clip.start),
-      beats: settings.value.grid,
+      beats: noteLength(),
       key,
       vel: NEW_VEL,
     };
@@ -212,6 +304,10 @@ export function down(e: RollPress, p: Project, track: Track | null): void {
     grabbed = { n: note, i: index, clip, at: clip.start + note.beat };
     mode = 'resize';
     press(key);
+    if (paintMode.value) {
+      paintDrag(el, r, track.id, clip, note, gesture);
+      return;
+    }
   }
   // what the picked notes were at the start of the drag, to move or resize from
   const startTrack = selectedTrack.value;
@@ -223,10 +319,15 @@ export function down(e: RollPress, p: Project, track: Track | null): void {
       return [noteId(cid, o.i), { ...o, cid }];
     }),
   );
-  let sounding = grabbed.n.key;
-  const move = (m: RollMove) => {
-    const db = G.beatAt(m.clientX - r.left) - b,
-      dk = G.keyAt(m.clientY - r.top) - key;
+  let sounding = grabbed.n.key,
+    length = grabbed.n.beats;
+  const grabbedId = noteId(canonicalClip(startTrack, grabbed.clip.id), grabbed.i);
+  const drag = (m: RollMove) => {
+    const g = geometry(r.width, r.height),
+      db = g.beatAt(m.clientX - r.left) - b,
+      dk = g.keyAt(m.clientY - r.top) - key;
+    const o = before.get(grabbedId);
+    if (o && mode === 'resize') length = dragNote(o, o.n, mode, db, dk, settings.value.grid, m.altKey).beats;
     const changes = new Map<string, (notes: Note[]) => Note[]>();
     for (const [, o] of before) {
       const [c, i] = [o.cid, o.i];
@@ -243,7 +344,14 @@ export function down(e: RollPress, p: Project, track: Track | null): void {
       sounding = now;
     }
   };
+  const scroll = edgeScroll(r, drag),
+    move = (m: RollMove) => {
+      drag(m);
+      scroll.at(m);
+    };
   const up = () => {
+    scroll.stop();
+    lastLength = length;
     release(sounding);
     el.removeEventListener('pointermove', move);
     el.removeEventListener('pointerup', up);
@@ -256,6 +364,48 @@ export function down(e: RollPress, p: Project, track: Track | null): void {
 
 /** the track as it is now, partway through a drag that has changed it */
 const trackNow = (id: string): Track | undefined => project.value.tracks.find((t) => t.id === id);
+
+/** Paint: a drag lays a note as long as the first on each step the pointer passes, on the key under it; the clip
+ * grows to hold them, and the whole drag is one undo step (PRD §5.16) */
+function paintDrag(
+  el: RollTarget,
+  r: { left: number; top: number; width: number; height: number },
+  trackId: string,
+  clip: Clip,
+  first: Note,
+  gesture: string,
+): void {
+  const len = first.beats,
+    painted = new Set([first.beat.toFixed(6)]);
+  let sounding = first.key;
+  const drag = (m: RollMove) => {
+    const g = geometry(r.width, r.height),
+      key = g.keyAt(m.clientY - r.top),
+      at = g.beatAt(m.clientX - r.left) - clip.start,
+      beat = first.beat + Math.floor((at - first.beat) / len) * len;
+    if (beat < 0 || painted.has(beat.toFixed(6))) return;
+    painted.add(beat.toFixed(6));
+    const note: Note = { ...first, beat, key };
+    changeNotes(trackId, new Map([[clip.id, (notes: Note[]) => [...notes, note]]]), gesture);
+    if (key !== sounding) {
+      release(sounding);
+      press(key);
+      sounding = key;
+    }
+  };
+  const scroll = edgeScroll(r, drag);
+  follow(
+    el,
+    (m) => {
+      drag(m);
+      scroll.at(m);
+    },
+    () => {
+      scroll.stop();
+      release(sounding);
+    },
+  );
+}
 
 /** listens to a drag's moves until the pointer lets go */
 function follow(el: RollTarget, move: (m: RollMove) => void, done: (m: RollMove) => void): void {
@@ -394,6 +544,9 @@ export function hover(e: MouseEvent & { currentTarget: HTMLElement }, track: Tra
   const { G, px, py, b, hit } = noteAt(e, track);
   const lanes = px > GUTTER && py > STRIP + 4 && py < G.bottom;
   rollPointer.value = px > GUTTER ? Math.max(0, snapToGrid(b, settings.value.grid, false)) : null;
+  const key = G.keyAt(py),
+    at = lanes ? { key, beat: Math.max(0, b) } : null;
+  if (at?.key !== rollHover.value?.key || at?.beat !== rollHover.value?.beat) rollHover.value = at;
   e.currentTarget.style.cursor =
     py >= G.bottom
       ? 'ns-resize'
@@ -415,6 +568,7 @@ export function hover(e: MouseEvent & { currentTarget: HTMLElement }, track: Tra
 /** the mouse left the roll: ⌘V pastes at the playhead again */
 export function leave(): void {
   rollPointer.value = null;
+  rollHover.value = null;
 }
 
 // right-click a note for what can be done to the picked notes (it's picked, if it wasn't), or the background

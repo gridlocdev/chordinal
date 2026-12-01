@@ -1,6 +1,6 @@
 // The notes picked in the piano roll, on the selected track, and what can be done to them: delete, transpose, quantize,
 // set velocity, make legato, nudge, humanize, change speed, reverse. Each is one undo step.
-import { updateClip } from '@chordinal/daw';
+import { updateClip, refitBeats } from '@chordinal/daw';
 import { quantizeNotes, humanizeNotes, scaleNotes } from '@chordinal/daw';
 import type { Clip, Note, Track } from '@chordinal/daw';
 import { selectedTrack, selectedClip, settings, picked } from './store.ts';
@@ -94,7 +94,10 @@ export function changeNotes(
   edit((p) => {
     let out = p;
     for (const [clip, fn] of changes)
-      out = updateClip(out, trackId, clip, (c) => ({ ...c, notes: fn(c.notes) }));
+      out = updateClip(out, trackId, clip, (c) => {
+        const notes = fn(c.notes);
+        return { ...c, notes, beats: refitBeats(p.meters, c, notes) }; // the clip and its pattern follow the notes (PRD §5.15)
+      });
     return out;
   }, merge);
 }
@@ -149,6 +152,9 @@ export const transposePicked = (by: number): boolean =>
   mapPicked((n) => ({ ...n, key: Math.max(0, Math.min(127, n.key + by)) }), sameNotes('transpose'));
 
 export const setVelocity = (vel: number): boolean => mapPicked((n) => ({ ...n, vel }));
+/** the picked notes played `d` harder (or softer), kept to 1..127; `merge` makes a run of them one undo step */
+export const nudgeVelocity = (d: number, merge: string): boolean =>
+  mapPicked((n) => ({ ...n, vel: Math.max(1, Math.min(127, n.vel + d)) }), merge);
 
 export const quantizePicked = (): boolean =>
   mapPicked((n) => quantizeNotes([n], settings.value.grid)[0] ?? n);

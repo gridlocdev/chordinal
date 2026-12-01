@@ -29,7 +29,7 @@ import {
 } from './store.ts';
 import { edit, undo, redo, save, saveAs, openProject } from './document.ts';
 import { openPluginWindow } from './plugins.ts';
-import { resetRollZoom, view, zoomed } from './components/roll-view.ts';
+import { resetRollZoom, view, zoomed, paintMode } from './components/roll-view.ts';
 import { toggle, seek } from './player.ts';
 import { record, isRecording } from './recording.ts';
 import { focus } from './focus.ts';
@@ -1003,6 +1003,18 @@ export const catalog = new CommandCatalog([
     },
     description: 'Fit the whole project in the arrangement.',
     keywords: 'all reset',
+  },
+  {
+    id: 'paintNotes',
+    group: 'Edit',
+    title: 'Paint Notes',
+    run: () => {
+      paintMode.value = !paintMode.value;
+    },
+    checked: () => paintMode.value,
+    description:
+      'In the piano roll, a drag on empty space lays a note on each step it passes, as long as the last note drawn, instead of stretching one note.',
+    keywords: 'brush draw drag fill repeat',
   },
   {
     id: 'resetRollZoom',

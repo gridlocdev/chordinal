@@ -10,7 +10,7 @@ export type NoteDrag = 'move' | 'resize';
 /**
  * A picked note as a drag leaves it: `o` is the note where the drag started (its beat in the project, its clip), `db`
  * and `dk` how far the pointer moved in beats and keys. It snaps to `grid` beats unless `free` (Alt), stays inside
- * its clip and on a MIDI key, and a resize keeps it at least a grid step long (a sliver when free).
+ * on a MIDI key (past its clip's end the clip grows, PRD §5.15), and a resize keeps it at least a grid step long (a sliver when free).
  */
 export function dragNote(
   o: Pick<PlacedNote, 'n' | 'at' | 'clip'>,
@@ -28,7 +28,7 @@ export function dragNote(
   const shift = free ? db : Math.round(db / grid) * grid;
   return {
     ...n,
-    beat: Math.max(0, Math.min(o.clip.beats - 0.01, o.n.beat + shift)),
+    beat: Math.max(0, o.n.beat + shift),
     key: Math.max(0, Math.min(127, o.n.key + dk)),
   };
 }

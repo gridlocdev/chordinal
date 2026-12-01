@@ -14,6 +14,7 @@ import {
   LANE_H,
   LANE_HS,
   zoomKeys,
+  revealClip,
   dragNote,
   velocityAt,
   notesInBand,
@@ -71,10 +72,10 @@ const clip: Clip = { id: 'c1', start: 0, beats: 4, notes: [] };
 const note: Note = { beat: 1, beats: 1, key: 60, vel: 90 };
 const placed: PlacedNote = { n: note, i: 0, clip, at: 1 };
 
-test('a drag moves a note on the grid, inside its clip and on a MIDI key', () => {
+test("a drag moves a note on the grid and on a MIDI key, past its clip's end too", () => {
   assert.deepEqual(dragNote(placed, note, 'move', 0.6, 2, 0.25, false), { ...note, beat: 1.5, key: 62 });
   assert.deepEqual(dragNote(placed, note, 'move', 0.6, 0, 0.25, true), { ...note, beat: 1.6 });
-  assert.equal(dragNote(placed, note, 'move', 9, 0, 0.25, false).beat, 3.99, 'kept inside the clip');
+  assert.equal(dragNote(placed, note, 'move', 9, 0, 0.25, false).beat, 10, 'the clip grows to hold it');
   assert.equal(dragNote(placed, note, 'move', -9, 0, 0.25, false).beat, 0);
   assert.equal(dragNote(placed, note, 'move', 0, 100, 0.25, false).key, 127);
   assert.equal(dragNote(placed, note, 'move', 0, -100, 0.25, false).key, 0);
@@ -141,4 +142,13 @@ test('zooming the piano roll up and down keeps the key under the pointer, within
   const G = rollGeometry(taller, 800, 400);
   assert.equal(G.L.laneH, 24);
   assert.equal(G.keyAt(G.L.y(60) + 1), 60);
+});
+
+test('a picked clip scrolls into view across and up or down, only when it must', () => {
+  const v = { from: 0, ppb: 40, low: 48, laneH: 12 },
+    clip = { start: 64, beats: 4, notes: [{ beat: 0, beats: 1, key: 80, vel: 90 }] };
+  const out = revealClip(v, clip, 20, 24);
+  assert.ok(out.from <= 64 && out.from > 60, 'the clip starts in view');
+  assert.ok(out.low <= 80 && out.low + 23 >= 80, 'its notes are in view');
+  assert.equal(revealClip(v, { start: 4, beats: 4, notes: [] }, 20, 24), v, 'already in view: no move');
 });

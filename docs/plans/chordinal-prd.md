@@ -67,6 +67,13 @@ The patterns and step grid spec (`prd.md`, §3 to §7) stays in force. Chordinal
 12. The piano roll's time lines come in three weights so you can tell where you are: the grid's steps are faint, each beat of the meter (a quarter in x/4, an eighth in x/8) is stronger, and each bar's line is twice as thick and brightest.
 13. `Cmd V` pastes copied notes under the mouse when it's over the piano roll and the roll has the focus: the first note lands on the grid step nearest the pointer, and the notes keep their pitches. With the mouse elsewhere, or for a clip, it pastes at the playhead. Right-click ▸ **Paste Here** pastes at the clicked step.
 14. The piano roll zooms both ways. A trackpad pinch, or `Cmd` + scroll (`Ctrl` on Windows and Linux), zooms across the beats around the pointer. Over the roll's keyboard, or anywhere with `Alt` held, it zooms up and down instead: the key lanes grow from 6 to 40 px tall (12 at first), keeping the key under the pointer in place. **Reset Zoom** in the roll's toolbar and **View ▸ Reset Piano Roll Zoom** put both back to how the roll opens; they're greyed while it's already there. The zoom isn't saved.
+15. A clip follows its notes. A note drawn, moved, resized or pasted past a clip's end makes the clip longer, to the end of the bar that note ends in, and every clip of its pattern with it. When notes are moved back or deleted, the clip shrinks with them, but only if it was exactly as long as its notes needed; a clip made longer on purpose keeps its length. A click in the bar just past the selected clip's end draws into that clip instead of making a new one.
+16. A click on empty space draws a note as long as the last note drawn, resized or clicked (a grid step at first). With **Paint** on (in the roll's toolbar, or **Edit ▸ Paint Notes**), a drag on empty space lays a note of that length on each step it passes, on the key under the pointer, as one undo step. Notes being moved sound as they change key.
+17. A drag that moves or resizes notes, paints or draws a selection box scrolls the roll across while the pointer is near its left or right edge, faster the nearer it is.
+18. The key lane and the grid step under the mouse are lit faintly, and the status bar shows that key's name and its place as bar.beat (and the step, on a grid finer than a beat).
+19. Picking a clip, in the arrangement or the roll, scrolls the roll so the clip's start and its notes are in view, when they aren't already.
+20. The canvases redraw at most once a frame, however many changes arrive in it (a pinch, a fast drag).
+21. `Alt` + scroll over a note makes it louder (up) or softer (down): every picked note, when that note is picked, or else that note alone. A run of turns is one undo step.
 
 ## §6 The track headers
 

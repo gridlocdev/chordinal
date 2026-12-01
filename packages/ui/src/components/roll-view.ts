@@ -2,6 +2,7 @@
 // and snapping to the grid.
 import { signal } from '@preact/signals';
 import type { Signal } from '@preact/signals';
+import type { Clip } from '@chordinal/daw';
 import { settings } from '../store.ts';
 
 export const GUTTER = 52; // px of keyboard at the left
@@ -33,6 +34,10 @@ export interface RollView {
 export const band: Signal<{ a: RollPoint; b: RollPoint } | null> = signal(null);
 /** a cut being dragged out with Alt: the beat it cuts at, across the keys from k0 to k1 */
 export const knife: Signal<{ beat: number; k0: number; k1: number } | null> = signal(null);
+/** Paint: a drag on empty space lays a note on each step instead of stretching one (PRD §5.16) */
+/** the key lane and beat under the mouse on the roll, lit and named in the status bar (PRD §5.18) */
+export const rollHover: Signal<{ key: number; beat: number } | null> = signal(null);
+export const paintMode: Signal<boolean> = signal(false);
 export const view: Signal<RollView> = signal({ from: 0, ppb: DEFAULT_PPB, low: 48, laneH: LANE_H });
 
 /** the key lanes: the lowest and highest key shown, a lane's height, and the top of a key's lane */
@@ -113,4 +118,19 @@ export function showKeys(v: RollView, lo: number, hi: number, rows: number): Rol
   if (lo >= v.low && hi <= v.low + rows - 1) return v;
   const low = hi - lo + 1 > rows || lo < v.low ? lo : hi - rows + 1;
   return { ...v, low: Math.max(0, low) };
+}
+
+/** The view moved, as little as it takes, so a clip's start and its notes' keys are in view: across when the clip
+ * starts off screen (`beats` are shown), and up or down over its `rows` lanes (PRD §5.19). */
+export function revealClip(
+  v: RollView,
+  clip: Pick<Clip, 'start' | 'beats' | 'notes'>,
+  beats: number,
+  rows: number,
+): RollView {
+  let out = v;
+  if (clip.start < v.from || clip.start >= v.from + beats * 0.9)
+    out = { ...out, from: Math.max(0, clip.start - Math.min(1, beats * 0.05)) };
+  const keys = clip.notes.map((n) => n.key);
+  return keys.length ? showKeys(out, Math.min(...keys), Math.max(...keys), rows) : out;
 }

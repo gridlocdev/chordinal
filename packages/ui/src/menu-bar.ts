@@ -34,6 +34,7 @@ export const editMenu = (): Menu => ({
     item('makePattern'),
     item('makeUnique'),
     '-',
+    item('paintNotes'),
     item('quantize'),
     item('humanize'),
     { label: 'Snap', submenu: snapItems() },

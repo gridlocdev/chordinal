@@ -11,7 +11,7 @@ import { notesOf, canonicalIds, isPicked } from '../notes.ts';
 import { rgba } from './canvas.ts';
 import { palette, alpha } from '../theme.ts';
 import type { Palette } from '../theme.ts';
-import { GUTTER, STRIP, VEL_H, band, knife, geometry } from './roll-view.ts';
+import { GUTTER, STRIP, VEL_H, band, knife, geometry, rollHover } from './roll-view.ts';
 import type { Lanes } from './roll-view.ts';
 
 const FONT = '-apple-system, system-ui, sans-serif';
@@ -81,6 +81,13 @@ function lanes(g: CanvasRenderingContext2D, L: Lanes, key: Project['key'], w: nu
     if (on.has(k)) {
       g.fillStyle = C.heldLane;
       g.fillRect(GUTTER, y + 1, w - GUTTER, L.laneH - 1);
+    }
+    // the lane under the mouse is lit a little, so the eye can follow it across (PRD §5.18)
+    if (rollHover.value?.key === k) {
+      g.globalAlpha = 0.35;
+      g.fillStyle = C.heldLane;
+      g.fillRect(0, y + 1, w, L.laneH - 1);
+      g.globalAlpha = 1;
     }
     // the white keys under every lane, the black ones over them; a line where two white keys meet (B|C and E|F)
     g.fillStyle = on.has(k) && !BLACK.has(pc) ? C.held : C.keyWhite;
@@ -156,6 +163,15 @@ export function drawRoll(
   if (beats.length < shown * 2 && G.ppb >= 6) {
     g.fillStyle = C.beat;
     for (const c of beats) if (!c.first) g.fillRect(G.x(c.beat), G.top, 1, G.bottom - G.top);
+  }
+  // the grid step under the mouse
+  const over = rollHover.value;
+  if (over) {
+    const s = Math.floor(over.beat / grid + 1e-9) * grid;
+    g.globalAlpha = 0.15;
+    g.fillStyle = C.heldLane;
+    g.fillRect(G.x(s), G.top, grid * G.ppb, G.bottom - G.top);
+    g.globalAlpha = 1;
   }
   g.fillStyle = C.bar;
   for (const b of barLines(p.meters, from, to)) g.fillRect(G.x(b) - 0.5, G.top, 2, h - G.top);

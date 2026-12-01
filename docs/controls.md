@@ -101,6 +101,7 @@ Plain keys (Space, `Q`, `R`, the arrows) wait while a text field has the focus, 
 | Draw, move or resize a note without the grid | hold `Alt` once you've started dragging |
 | Copy a clip as you drag it | `Alt` drag |
 | Zoom with the scroll wheel | `Cmd` + scroll (`Ctrl` + scroll on Windows and Linux), or pinch on a trackpad |
+| Make a note, or the picked notes, louder or softer | `Alt` + scroll over it in the piano roll |
 | Make the piano roll's keys taller or shorter | pinch, or `Cmd` + scroll, over the roll's keyboard, or anywhere in the roll with `Alt` held |
 
 ## Mouse and MIDI
@@ -116,7 +117,8 @@ Plain keys (Space, `Q`, `R`, the arrows) wait while a text field has the focus, 
 | Loop | drag along the ruler; right-click a clip, a marker or the ruler |
 | Record a melody (into the microphone, or played on the keys or a MIDI keyboard) | **●** |
 | Hear a note | press a key on the piano roll's keyboard (drag up or down to glide), or play the letter keys or a MIDI keyboard; the row of each key sounding lights up |
-| Draw a note | click empty space in the piano roll |
+| Draw a note | click empty space in the piano roll; it's as long as the last note drawn or resized, and a note past a clip's end makes the clip longer |
+| Paint notes | turn on **Paint** in the piano roll's toolbar (or **Edit ▸ Paint Notes**), then drag on empty space: a note on each step |
 | Draw automation | in a track's automation lane: click to add a point and drag it, drag a point to move it, double-click it to delete it, right-click for its curve; `Shift` while dragging places it off the beat; `Shift`-drag on empty space picks the points in a box and `Shift`-click picks one more, then drag one to move them all or press `⌫` to delete them |
 | Move or resize a note | drag it, or drag its right edge |
 | Slice notes | `Alt` drag across them in the piano roll: they're cut where the line is, on the grid |
