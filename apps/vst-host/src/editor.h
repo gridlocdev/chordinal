@@ -7,14 +7,19 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 
 namespace host {
 
 class Editor {
 public:
-  /** opens the plugin's window titled `title`; `closed` runs when the user closes it */
+  /** a note key pressed or let go in the window: "down", "repeat" or "up", and the key's web code ("KeyA") */
+  using KeyFn = std::function<void(std::string_view what, std::string_view code)>;
+
+  /** opens the plugin's window titled `title`; `closed` runs when the user closes it, and `key` gets the note keys
+   * typed in it (the letter keys Chordinal plays, and Z and X), which the plugin then doesn't */
   static std::expected<std::unique_ptr<Editor>, std::string> open(Plugin &plugin, const std::string &title,
-                                                                  std::function<void()> closed);
+                                                                  std::function<void()> closed, KeyFn key);
   ~Editor();
   Editor(const Editor &) = delete;
   Editor &operator=(const Editor &) = delete;

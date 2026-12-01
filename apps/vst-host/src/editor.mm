@@ -17,6 +17,37 @@ using namespace Steinberg;
 
 namespace host {
 
+namespace {
+
+/** the web code of a key Chordinal plays (the note keys, and Z and X for the octave), by its macOS key code */
+std::string_view noteKeyCode(unsigned short keyCode) {
+  switch (keyCode) {
+  case 0: return "KeyA";
+  case 13: return "KeyW";
+  case 1: return "KeyS";
+  case 14: return "KeyE";
+  case 2: return "KeyD";
+  case 3: return "KeyF";
+  case 17: return "KeyT";
+  case 5: return "KeyG";
+  case 16: return "KeyY";
+  case 4: return "KeyH";
+  case 32: return "KeyU";
+  case 38: return "KeyJ";
+  case 40: return "KeyK";
+  case 31: return "KeyO";
+  case 37: return "KeyL";
+  case 35: return "KeyP";
+  case 41: return "Semicolon";
+  case 39: return "Quote";
+  case 6: return "KeyZ";
+  case 7: return "KeyX";
+  default: return {};
+  }
+}
+
+} // namespace
+
 /** what the plugin's view calls to resize its window */
 class Frame final : public IPlugFrame {
 public:
@@ -45,9 +76,11 @@ struct Editor::Impl {
   NSWindow *window = nil;
   ChordinalEditorDelegate *delegate = nil;
   std::unique_ptr<Frame> frame;
+  id keyMonitor = nil;
   bool attached = false;
 
   ~Impl() {
+    if (keyMonitor) [NSEvent removeMonitor:keyMonitor];
     if (view && attached) view->removed();
     if (view) view->setFrame(nullptr);
     if (window) {
@@ -61,7 +94,7 @@ Editor::Editor(std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
 Editor::~Editor() = default;
 
 std::expected<std::unique_ptr<Editor>, std::string> Editor::open(Plugin &plugin, const std::string &title,
-                                                                 std::function<void()> closed) {
+                                                                 std::function<void()> closed, KeyFn key) {
   auto *controller = plugin.controller();
   if (!controller) return std::unexpected("the plugin has no window");
   auto impl = std::make_unique<Impl>();
@@ -90,6 +123,22 @@ std::expected<std::unique_ptr<Editor>, std::string> Editor::open(Plugin &plugin,
   if (impl->view->attached((__bridge void *)impl->window.contentView, kPlatformTypeNSView) != kResultOk)
     return std::unexpected("the plugin's window wouldn't open");
   impl->attached = true;
+  // the note keys play Chordinal, as they do in its own window, unless a text field of the plugin's has the focus
+  NSWindow *window = impl->window;
+  auto onKey = std::move(key);
+  impl->keyMonitor = [NSEvent
+      addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown | NSEventMaskKeyUp
+                                   handler:^NSEvent *(NSEvent *e) {
+                                     const auto mods = NSEventModifierFlagCommand | NSEventModifierFlagControl |
+                                                       NSEventModifierFlagOption;
+                                     if (e.window != window || (e.modifierFlags & mods) ||
+                                         [window.firstResponder isKindOfClass:[NSText class]])
+                                       return e;
+                                     const auto code = noteKeyCode(e.keyCode);
+                                     if (code.empty() || !onKey) return e;
+                                     onKey(e.type == NSEventTypeKeyUp ? "up" : e.isARepeat ? "repeat" : "down", code);
+                                     return nil;
+                                   }];
   [impl->window center];
   [NSApp activateIgnoringOtherApps:YES];
   [impl->window makeKeyAndOrderFront:nil];

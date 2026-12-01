@@ -39,6 +39,7 @@ enum class Out : std::uint32_t {
   paramEdit = 110,    // u32 id, f64 value: moved in the plugin's own window
   dirty = 111,        // the plugin's state changed in a way the parameters don't show (a preset was loaded)
   editorClosed = 112, // the plugin's window was closed
+  key = 113,          // utf-8 "down KeyA", "repeat KeyA" or "up KeyA": a note key pressed in the plugin's window
   error = 199,        // utf-8 text
 };
 

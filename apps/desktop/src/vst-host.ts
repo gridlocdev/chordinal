@@ -29,7 +29,7 @@ const PAGE_REQUESTS = new Set([1, 2, 3, 4, 5, 6, 7]);
 const QUIT = 8;
 const READY = 100;
 const ERROR = 199;
-const NOTICES = new Set([110, 111, 112]);
+const NOTICES = new Set([110, 111, 112, 113]);
 
 /** the folders macOS keeps VST3 plugins in: everyone's, then this user's */
 export const PLUGIN_FOLDERS = [
@@ -45,7 +45,7 @@ interface Helper {
 
 /**
  * The plugins: `helper` is the chordinal-vst-host binary, `notice` is told of a helper's notices (a setting moved in
- * the plugin's window, its state changed, its window closed) and of one that stopped.
+ * the plugin's window, its state changed, its window closed, a note key typed in it) and of one that stopped.
  */
 export function vstHost(helper: string, notice: (id: string, type: number, body: Uint8Array) => void) {
   const helpers = new Map<string, Helper>();

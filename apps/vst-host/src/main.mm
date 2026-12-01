@@ -5,7 +5,7 @@
 //   chordinal-vst-host serve <bundle.vst3> <class id> <sample rate> <max block>
 //
 // `serve` speaks the frames in wire.h on stdin and stdout: every request gets one reply, in order, and the notices
-// (paramEdit, dirty, editorClosed) come between them. Rendering runs on the thread that reads stdin; the
+// (paramEdit, dirty, editorClosed, key) come between them. Rendering runs on the thread that reads stdin; the
 // plugin's controller and its window run on the main thread, as VST3 asks.
 
 #include "editor.h"
@@ -121,13 +121,18 @@ void openEditor() {
       editor->raise();
       return sender->send(Out::ok);
     }
-    auto e = Editor::open(*plugin, title, [] {
-      // the window is closing: let it finish, then let the view go
-      dispatch_async(dispatch_get_main_queue(), ^{
-        editor.reset();
-        sender->send(Out::editorClosed);
-      });
-    });
+    auto e = Editor::open(
+        *plugin, title,
+        [] {
+          // the window is closing: let it finish, then let the view go
+          dispatch_async(dispatch_get_main_queue(), ^{
+            editor.reset();
+            sender->send(Out::editorClosed);
+          });
+        },
+        [](std::string_view what, std::string_view code) {
+          sender->send(Out::key, std::string(what) + " " + std::string(code));
+        });
     if (!e) return sender->send(Out::error, e.error());
     editor = std::move(*e);
     sender->send(Out::ok);
