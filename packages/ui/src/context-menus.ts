@@ -67,6 +67,8 @@ import { item, snapItems, addMarkerAt, catalog } from './commands.ts';
 import { askTempo, askMeter, askTempoChange, askMeterChange } from './timeline.ts';
 import type { InstrumentRef } from './tracks.ts';
 import { chooseEditor, toggleShowSteps } from './steps.ts';
+import { openPluginWindow } from './plugins.ts';
+import { pluginsAvailable } from '@chordinal/playback';
 
 const COLOR_NAMES = ['Amber', 'Sky', 'Green', 'Pink', 'Violet', 'Orange', 'Grey'];
 const sameColor = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - (b[i] ?? NaN)) < 1e-3);
@@ -104,6 +106,9 @@ function trackItems(trackId: string): MenuEntry[] {
   return [
     { label: 'Rename…', run: () => renameTrack(trackId) },
     { label: 'Choose Instrument…', run: () => chooseInstrument(trackId) },
+    ...(t.instrument.plugin && pluginsAvailable()
+      ? [{ label: 'Open Plugin Window', run: () => void openPluginWindow(trackId) }]
+      : []),
     ...appTrackItems(trackId),
     {
       label: 'Color',

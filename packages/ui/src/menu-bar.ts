@@ -63,6 +63,7 @@ export const trackMenu = (more: MenuEntry[] = []): Menu => ({
     item('duplicateTrack'),
     item('renameTrack'),
     item('instrument'),
+    item('pluginWindow'),
     ...more,
     '-',
     item('mute'),

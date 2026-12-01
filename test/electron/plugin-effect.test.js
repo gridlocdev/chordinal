@@ -117,7 +117,8 @@ test('an instrument plugin in the Sounds browser is heard on a click and put on 
     const synth = browser.getByText('Surge XT', { exact: true });
     await synth.click();
     await synth.dblclick();
-    await until('the track plays Surge XT', ()=> page.getByTitle('Instrument').filter({ hasText: 'Surge XT' }).count().then(n => n > 0));
+    // the header names the plugin as a button that opens its window (not pressed here: no windows in tests)
+    await until('the track plays Surge XT', ()=> page.getByRole('button', { name: 'Surge XT', exact: true }).and(page.getByTitle("Open Surge XT's window")).count().then(n => n > 0));
 }));
 
 test('an effect plugin added to a track changes its exported sound, and the export starts on the beat', { skip: skip(EFFECT), timeout: 120000 }, ()=> withApp(async (page, exportTo)=>

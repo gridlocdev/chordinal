@@ -37,6 +37,8 @@ import { PRESET, TRACK, carries, readPreset } from './drag-data.ts';
 import type { DroppedPreset } from './drag-data.ts';
 import { editorOf, paintStep, previewStep } from '../steps.ts';
 import { rowName } from '../drum-sample-edit.ts';
+import { openPluginWindow } from '../plugins.ts';
+import { pluginsAvailable } from '@chordinal/playback';
 
 export { PRESET, TRACK, carries } from './drag-data.ts';
 
@@ -481,9 +483,24 @@ export function TrackRow({ track, index, beats, ppb, onOpen, onInstrument }: Tra
           >
             {track.name}
           </span>
-          <span class="inst" title="Instrument">
-            {isAudioTrack(track) ? 'Audio' : instrumentName(track.instrument)}
-          </span>
+          {track.instrument.plugin && pluginsAvailable() ? (
+            <button
+              type="button"
+              class="inst plugin-window"
+              title={`Open ${track.instrument.plugin.name}'s window`}
+              onClick={(e) => {
+                e.stopPropagation();
+                void openPluginWindow(track.id);
+              }}
+              onDblClick={(e) => e.stopPropagation()}
+            >
+              {instrumentName(track.instrument)}
+            </button>
+          ) : (
+            <span class="inst" title="Instrument">
+              {isAudioTrack(track) ? 'Audio' : instrumentName(track.instrument)}
+            </span>
+          )}
           <div class="ms" onClick={(e) => e.stopPropagation()} onDblClick={(e) => e.stopPropagation()}>
             <button
               class={`mute ${m.mute ? 'on' : ''}`}

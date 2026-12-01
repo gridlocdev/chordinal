@@ -28,6 +28,7 @@ import {
   exporting,
 } from './store.ts';
 import { edit, undo, redo, save, saveAs, openProject } from './document.ts';
+import { openPluginWindow } from './plugins.ts';
 import { toggle, seek } from './player.ts';
 import { record, isRecording } from './recording.ts';
 import { focus } from './focus.ts';
@@ -85,7 +86,7 @@ import {
 import { exportDialog } from './bounce.ts';
 import { convertDialog } from './recording.ts';
 import { importMidi } from './midi-import.ts';
-import { audioEngine } from '@chordinal/playback';
+import { audioEngine, pluginsAvailable } from '@chordinal/playback';
 import { askTempo, askMeter } from './timeline.ts';
 import { appDialog, keyFinder, overlay, toggleOverlay } from './dialogs.ts';
 import { CommandCatalog } from './commands/index.ts';
@@ -668,6 +669,15 @@ export const catalog = new CommandCatalog([
     enabled: () => !!track(),
     description: 'Pick the sound the selected track plays.',
     keywords: 'sound preset patch program',
+  },
+  {
+    id: 'pluginWindow',
+    group: 'Track',
+    title: 'Open Plugin Window',
+    run: () => void openPluginWindow(selected.value ?? ''),
+    enabled: () => pluginsAvailable() && !!track()?.instrument.plugin,
+    description: 'Open the window of the plugin the selected track plays, to change its sound there.',
+    keywords: 'vst vst3 editor gui interface patch preset surge',
   },
   {
     id: 'deleteTrack',
