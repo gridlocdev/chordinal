@@ -1,6 +1,6 @@
 // Chordinal's files (Chordinal PRD §4): projects are folders anywhere on disk, named by their path. Start-up reopens
 // the project open at the last quit, else starts a new one; New starts one at once; Open… and Open Recent open a
-// folder; Save As asks for a folder (in Documents/Chordinal/ by default). Unsaved changes are asked about with Save,
+// folder; Save As asks for a folder (in iCloud Drive/Chordinal/ by default, Documents/Chordinal/ without it). Unsaved changes are asked about with Save,
 // Don't Save and Cancel, before New, Open and closing the window alike.
 import { signal, effect } from '@preact/signals';
 import type { Signal } from '@preact/signals';

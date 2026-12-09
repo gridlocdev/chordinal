@@ -38,7 +38,7 @@ The patterns and step grid spec (`prd.md`, §3 to §7) stays in force. Chordinal
    - A recent project that no longer exists is greyed out.
    - Choosing a missing project shows a notice, "<name> was moved or deleted", and removes it from the list.
 6. **Save** (`Cmd S`) and **Save As…** (`Shift Cmd S`):
-   - The first save of a new project asks for a name and a location. The default location is `Documents/Chordinal/`.
+   - The first save of a new project asks for a name and a location. The default location is `Chordinal/` at the root of iCloud Drive on a Mac with iCloud Drive turned on, otherwise `Documents/Chordinal/`.
    - A project is a folder holding `project.json`. Saving is atomic: a temporary file, then a swap.
    - If `project.json` changed on disk since it was opened or last saved, Save asks first: "<name> changed on disk since it was opened. Replace it with this version?", with Replace and Cancel. Cancel keeps both: the file on disk stays, the changes stay unsaved, and the next Save asks again. Nothing is ever overwritten without asking.
 7. Closing the window or quitting with unsaved changes asks the same question as New.
@@ -90,10 +90,10 @@ The patterns and step grid spec (`prd.md`, §3 to §7) stays in force. Chordinal
    - **Instruments**: everything a track can play, in one list: the instrument plugins installed (desktop app, §19), the SoundFont libraries and the chip instruments grouped by General MIDI family, the synth's presets by group (§13.10, headed `Synths: Bass` and so on), and the drum kits. A search field above the list keeps the sounds whose name has what's typed in it, and their sections; `Esc` clears it. With a drum track selected, the list opens at **Drum kits**.
    - **Tweak**: adjusts the selected track's instrument: its synth, its sampler or its plugin (§13.11, §19).
    - **Effects**: the audio effects (§15.5).
-   - **Files**: the recent projects, the folder `Documents/Chordinal/`, and the open project's recorded takes (§9.3), to read onto a track again.
+   - **Files**: the recent projects, the folder `iCloud Drive/Chordinal/` (or `Documents/Chordinal/`), and the open project's recorded takes (§9.3), to read onto a track again.
    Settings saved with an old tab (Synths, Kits, Sounds, Projects, Takes, or Sound, now Tweak) open the tab that now holds it.
 2. Clicking an instrument plays a short preview on middle C. Clicking a kit plays a kick, a snare and a closed hat.
-3. When a tab's list has more than one section (the sound groups, or Recent, Documents/Chordinal and Takes), a dropdown across the full width under the tabs lists them. Picking one scrolls the list to that section's heading, and while the list scrolls the dropdown names the section at the top.
+3. When a tab's list has more than one section (the sound groups, or Recent, iCloud Drive/Chordinal (or Documents/Chordinal) and Takes), a dropdown across the full width under the tabs lists them. Picking one scrolls the list to that section's heading, and while the list scrolls the dropdown names the section at the top.
 4. **Patterns** (§18.2) lists the project's patterns, as a section of **Files**. Later work adds samples (§11) as a section of **Instruments**.
 
 ## §8 Generate Part… (removed)

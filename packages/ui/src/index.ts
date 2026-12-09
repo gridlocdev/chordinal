@@ -84,6 +84,7 @@ export type { MidiMessage } from './platform/midi.ts';
 export {
   docWindow,
   folderTitle,
+  LIBRARY_NAME,
   onDisk,
   projectFolders,
   projectStore,

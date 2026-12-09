@@ -9,8 +9,11 @@ import type { NativeFolder, NativeRecent } from './native-bridge.ts';
 
 const backend = nativeBridge()?.projects;
 
-/** a folder's last part, the project's name in menus and messages: '/Users/me/Documents/Chordinal/Night Drive' → 'Night Drive' */
+/** a folder's last part, the project's name in menus and messages: '/Users/me/Chordinal/Night Drive' → 'Night Drive' */
 export const folderTitle = (dir: string): string => String(dir).split(/[\\/]/).filter(Boolean).at(-1) ?? '';
+
+/** the name of Chordinal's own folder until the desktop app says where it is */
+export const LIBRARY_NAME = 'Documents/Chordinal';
 
 /** the projects' store: the desktop's folders, or the browser's own storage in the web build */
 export const projectStore = (): ProjectStore =>
@@ -36,8 +39,10 @@ export const projectFolders = {
   recent: (): Promise<NativeRecent[]> => backend?.recent() ?? Promise.resolve([]),
   forget: (dir: string): Promise<void> => backend?.forget(dir) ?? Promise.resolve(),
   clear: (): Promise<void> => backend?.clear() ?? Promise.resolve(),
-  /** the projects in Documents/Chordinal/ */
+  /** the projects in Chordinal's own folder (iCloud Drive/Chordinal/, or Documents/Chordinal/) */
   library: (): Promise<NativeFolder[]> => backend?.library() ?? Promise.resolve([]),
+  /** that folder's name in the window */
+  libraryName: (): Promise<string> => backend?.libraryName() ?? Promise.resolve(LIBRARY_NAME),
   reveal: (dir: string): Promise<void> | undefined => backend?.reveal(dir),
   /** the folder handed over when Chordinal started (a command-line argument or the Finder), or '' */
   handed: (): Promise<string> => backend?.handed() ?? Promise.resolve(''),

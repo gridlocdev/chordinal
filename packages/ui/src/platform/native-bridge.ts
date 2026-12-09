@@ -101,8 +101,10 @@ export interface ChordinalNative {
     audio(dir: string): Promise<string[]>;
     readAudio(dir: string, file: string): Promise<Uint8Array>;
     writeAudio(dir: string, file: string, bytes: Uint8Array): Promise<void>;
-    /** the projects in Documents/Chordinal/ */
+    /** the projects in Chordinal's own folder (iCloud Drive/Chordinal/, or Documents/Chordinal/) */
     library(): Promise<NativeFolder[]>;
+    /** that folder's name in the window: 'iCloud Drive/Chordinal' or 'Documents/Chordinal' */
+    libraryName(): Promise<string>;
     /** a folder handed over at launch, or '' */
     handed(): Promise<string>;
     onHandedOver(fn: (dir: string) => void): void;

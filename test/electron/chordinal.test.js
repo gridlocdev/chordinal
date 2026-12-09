@@ -137,7 +137,7 @@ test('Chordinal starts on a new project, saves it to a chosen folder, asks befor
         await click('newTrack');
         await until('the title has a dot', async ()=> (await page.title()).startsWith('• '));
 
-        // §4.6: the first save asks for a folder, in Documents/Chordinal/ by default, and writes project.json there
+        // §4.6: the first save asks for a folder, in Documents/Chordinal/ by default (headless: the profile's own Documents, never iCloud Drive), and writes project.json there
         await app.evaluate((x, folder)=> { globalThis.headlessAnswers.saveDialog.push(folder); }, folder);
         await click('save');
         await until('saved', async ()=> await page.title() === 'Night Drive — Chordinal');

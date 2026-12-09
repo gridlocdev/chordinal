@@ -15,6 +15,7 @@
 ### Improvements
 
 - **Record audio in any register.** Recording from the microphone, or dropping an audio file on a track, now reads a line from a low voice up to a high flute (about 50 to 4,000 Hz) into notes, not just high ones, and puts back a note read an octave out. **Record Melody** turns up in the command menu for "record audio" too.
+- **Projects are kept in iCloud Drive.** On a Mac with iCloud Drive turned on, new projects are saved in **Chordinal** at the root of iCloud Drive (`~/Library/Mobile Documents/com~apple~CloudDocs/Chordinal`) instead of `Documents/Chordinal`, and the Files tab, Open, Save As and the export dialogs start there. Linux, Windows and a Mac without iCloud Drive keep using `Documents/Chordinal`. Existing projects stay where they are; move the folder yourself if you want them in iCloud Drive.
 - **+ FX** in a mixer strip is now **+ MIDI FX**, so it isn't mixed up with **+ Effect**.
 - **⌘↩ presses a dialog's main button** (`Ctrl+Enter` on Windows and Linux) from anywhere in it: **Export** in Export as Audio File, **Done** in Convert Audio Again, and the answer in a question such as renaming a track. It never presses **Discard** or **Replace**. Plain Enter still does what it did.
 

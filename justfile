@@ -12,7 +12,7 @@ default:
 
 # On macOS it opens a renamed copy of Electron (build/dev/Chordinal.app, remade when Electron or the icon changes), so
 # the menu bar, the Dock and the microphone prompt say Chordinal, not Electron or the terminal.
-# Desktop app in its own window (builds first). Projects are folders anywhere, Documents/Chordinal/ by default.
+# Desktop app in its own window (builds first). Projects are folders anywhere, iCloud Drive/Chordinal/ by default.
 [group('run')]
 run-desktop: build _dev-app
     #!/usr/bin/env bash
@@ -167,7 +167,7 @@ e2e-desktop: build
 
 # ── Music ─────────────────────────────────────────────────────────────────
 
-# e.g. just export ~/Documents/Chordinal/Lanterns · just export some/song other/song --mp3 --library fluidr3
+# e.g. just export ~/Library/Mobile\ Documents/com~apple~CloudDocs/Chordinal/Lanterns · just export some/song other/song --mp3 --library fluidr3
 # Export project folders to export/<name>.mid and .wav; --mp3 adds an MP3 (ffmpeg).
 [group('music')]
 [positional-arguments]

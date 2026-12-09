@@ -18,7 +18,7 @@ import {
   systemPreferences,
 } from 'electron';
 import fs from 'node:fs/promises';
-import { watch } from 'node:fs';
+import { existsSync, watch } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -26,6 +26,8 @@ import { LIBRARIES } from '@chordinal/audio';
 import { downloadLibrary } from './soundfont-download.ts';
 import { settingsFile } from './settings-file.ts';
 import { installMenus } from './menus.ts';
+import { defaultParent } from './default-folder.ts';
+import type { DefaultParent } from './default-folder.ts';
 import { screenCalls } from './headless-screen.ts';
 import type { ScreenCalls } from './headless-screen.ts';
 import { ORIGIN, pageIpc } from './ipc.ts';
@@ -55,6 +57,8 @@ export interface Shell {
   screen: ScreenCalls;
   /** IPC open only to the app's own page */
   ipc: Ipc;
+  /** where the app's own folder and the save dialogs start: iCloud Drive on a Mac that has it, else Documents */
+  parent: () => DefaultParent;
 }
 
 export interface AppConfig {
@@ -88,6 +92,15 @@ export function startShell(config: AppConfig): void {
       profile ? path.join(profile, 'documents') : path.join(os.tmpdir(), `${config.id}-headless-documents`),
     );
   }
+  // headless, the run's own Documents folder: never the real iCloud Drive
+  const PARENT = (): DefaultParent =>
+    defaultParent({
+      platform: process.platform,
+      home: os.homedir(),
+      documents: app.getPath('documents'),
+      exists: existsSync,
+      override: HEADLESS,
+    });
   const SAVE_FILE = () => path.join(app.getPath('userData'), 'save.json');
   const PACKAGED = app.isPackaged;
   /** the SoundFont folders, searched in order: the ones that came with the app, then the ones downloaded (the last) */
@@ -158,7 +171,7 @@ export function startShell(config: AppConfig): void {
   // ------------------------------------------------------------ menus, files and the Finder
   installMenus(ipc, { headless: HEADLESS });
   const screen = screenCalls({ headless: HEADLESS, dialog, shell });
-  const ctx: Shell = { headless: HEADLESS, packaged: PACKAGED, screen, ipc };
+  const ctx: Shell = { headless: HEADLESS, packaged: PACKAGED, screen, ipc, parent: PARENT };
   const windowOf = (e: Electron.IpcMainInvokeEvent) => {
     const win = BrowserWindow.fromWebContents(e.sender);
     if (!win) throw new Error('no window');
@@ -172,7 +185,7 @@ export function startShell(config: AppConfig): void {
   // an exported file goes where the user picks
   ipc.handle('file:save', async (e, name: unknown, bytes: Uint8Array) => {
     const { canceled, filePath } = await screen.saveDialog(windowOf(e), {
-      defaultPath: path.join(app.getPath('documents'), path.basename(String(name))),
+      defaultPath: path.join(PARENT().dir, path.basename(String(name))),
     });
     if (canceled || !filePath) return '';
     await fs.writeFile(filePath, Buffer.from(bytes));
@@ -195,7 +208,7 @@ export function startShell(config: AppConfig): void {
     const { canceled, filePath } = await screen.saveDialog(windowOf(e), {
       title: 'Export each track into a new folder',
       buttonLabel: 'Export',
-      defaultPath: path.join(app.getPath('documents'), path.basename(String(name))),
+      defaultPath: path.join(PARENT().dir, path.basename(String(name))),
     });
     if (canceled || !filePath) return '';
     await fs.mkdir(filePath, { recursive: true });

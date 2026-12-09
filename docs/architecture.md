@@ -94,7 +94,7 @@ Chordinal's window has a transport bar at the top, a browser on the left (instru
 | `apps/desktop/src/write-atomic.ts` | writes a file to a temporary file beside it, then swaps it in, so a crash never leaves half a file |
 | `apps/desktop/src/shell.ts`, `apps/desktop/src/preload.ts`, `apps/desktop/src/soundfont-download.ts` | the window and what it serves: the page built in `apps/web/dist/` (a release build: its resources) on `app://game/`, allows the microphone for that origin only, checks and downloads SoundFont libraries, and keeps the settings in a file in the app's user data folder through the bridge's `storage` (the preload exposes the one `chordinalNative` bridge). `--dev` reloads the window when `apps/web/dist/` changes; `--headless` runs it hidden and muted, with its own settings (in `--profile=<folder>` if given), for automated tests |
 | `apps/desktop/src/ipc.ts` | the main process's IPC: every handler runs only for a message from the app's own page on `app://game/` |
-| `apps/desktop/src/chordinal.ts` | Chordinal (`just run-desktop`): its project folders, Open Recent and the Open and Save dialogs (`Documents/Chordinal/` by default), and closing: with unsaved changes, the page asks its own question in the window and then closes it. A folder handed over at launch (command line or macOS open-file) opens instead of the last project |
+| `apps/desktop/src/chordinal.ts` | Chordinal (`just run-desktop`): its project folders, Open Recent and the Open and Save dialogs (`iCloud Drive/Chordinal/` by default on a Mac with iCloud Drive, else `Documents/Chordinal/`; the choice is in `apps/desktop/src/default-folder.ts`), and closing: with unsaved changes, the page asks its own question in the window and then closes it. A folder handed over at launch (command line or macOS open-file) opens instead of the last project |
 | `apps/desktop/src/menus.ts` | the native menus from the page's items: the menu bar with macOS's app and Window menus round it, and right-click menus; Edit items act on a text field while one has focus, and items marked `field` leave their shortcut to it. Headless, a right-click menu is kept as `globalThis.contextMenu` for a test to click |
 | `apps/cli/src/export-command.ts`, `render-command.ts` | `chordinal export`: project folders as MIDI (in Node) and WAV, optionally MP3 through ffmpeg (`just export`); `chordinal render`: a game's soundtrack file (project folders, `soundtrack-file.ts`) as loudness-matched, loop-cut mp3s and its tracks-data file. Both render in `apps/cli/src/page/` (`audioEngine.render` and `playProject`, as Export as Audio File does) in a hidden Electron window (`electron-main.ts`) that `browser.ts` serves and sends jobs; the cutting, seam, loudness and decode check are in `soundtrack.ts` |
 
@@ -106,7 +106,7 @@ The libraries live in `soundfonts/<folder>/`, ignored by git and downloaded by `
 
 ### Project files
 
-A project is a folder anywhere on disk (`Documents/Chordinal/<title>/` by default), holding `project.json` and, once recorded into, `takes/` (the takes' WAVs are ignored by git). The file:
+A project is a folder anywhere on disk (`iCloud Drive/Chordinal/<title>/` by default, `Documents/Chordinal/<title>/` without iCloud Drive), holding `project.json` and, once recorded into, `takes/` (the takes' WAVs are ignored by git). The file:
 
 ```
 { format: 'music-generator-project', version: 1 | 2, title, length (beats),

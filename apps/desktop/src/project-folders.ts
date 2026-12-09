@@ -45,7 +45,7 @@ export interface ProjectFolders {
   load(): Promise<void>;
   /** a folder the user picked: the window may reach it, and it goes to the top of Open Recent */
   grant(picked: string): string;
-  /** the projects directly inside a folder (Chordinal's own, in Documents), by name; the window may open each */
+  /** the projects directly inside a folder (Chordinal's own, in iCloud Drive or Documents), by name; the window may open each */
   listIn(parent: string): Promise<FolderEntry[]>;
   /** a project opened or saved goes to the top of Open Recent */
   used(dir: unknown): Promise<void>;

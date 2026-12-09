@@ -1,6 +1,7 @@
 // Chordinal's desktop app (the window, the settings, the menus and the SoundFonts are in shell.ts). Projects are folders
 // anywhere on disk (Chordinal PRD §4), reached through project-folders.ts: only those the user picked or has in
-// Open Recent. New projects are saved in Documents/Chordinal/ unless the user picks somewhere else.
+// Open Recent. New projects are saved in Chordinal/ at the root of iCloud Drive (Documents/Chordinal/ on Linux,
+// Windows or a Mac with iCloud Drive off; default-folder.ts) unless the user picks somewhere else.
 //
 // Closing the window or quitting while the project has unsaved changes (§4.7): the page asks its own question, in the
 // window ("Save changes to …?"), saves if told to, then tells this side to close.
@@ -17,8 +18,6 @@ import path from 'node:path';
 import { projectFolders } from './project-folders.ts';
 import { ROOT, startShell } from './shell.ts';
 import { vstHost } from './vst-host.ts';
-
-const DEFAULT_FOLDER = () => path.join(app.getPath('documents'), 'Chordinal');
 
 /** whether each window's project has unsaved changes, as its page last said */
 const dirty = new WeakMap<BrowserWindow, boolean>();
@@ -48,7 +47,9 @@ startShell({
   id: 'chordinal',
   page: 'index.html',
   askMicrophone: true,
-  async setup({ ipc, screen }) {
+  async setup({ ipc, screen, parent }) {
+    /** Chordinal's own folder: iCloud Drive/Chordinal, or Documents/Chordinal */
+    const DEFAULT_FOLDER = () => path.join(parent().dir, 'Chordinal');
     const folders = projectFolders({ listFile: path.join(app.getPath('userData'), 'recent.json') });
     await folders.load();
     const win = (e: IpcMainEvent | IpcMainInvokeEvent) => BrowserWindow.fromWebContents(e.sender);
@@ -83,6 +84,7 @@ startShell({
       folders.writeAudio(dir, file, bytes),
     );
     ipc.handle('folders:library', () => folders.listIn(DEFAULT_FOLDER()));
+    ipc.handle('folders:libraryName', () => `${parent().label}/Chordinal`);
     // the MIDI file handed over at launch, read, once; the page asks for it before the folder
     ipc.handle('folders:handedMidi', async () => {
       const file = handed.findLast(isMidiFile);
@@ -119,7 +121,7 @@ startShell({
       const picked = filePaths[0];
       return canceled || !picked ? '' : folders.grant(picked);
     });
-    // Save As…: a new folder, named after the project, in Documents/Chordinal/ unless the user picks somewhere else
+    // Save As…: a new folder, named after the project, in Chordinal's own folder unless the user picks somewhere else
     ipc.handle('folders:pickSave', async (e, name: unknown) => {
       await fs.mkdir(DEFAULT_FOLDER(), { recursive: true }).catch(() => {});
       const { canceled, filePath } = await screen.saveDialog(windowOf(e), {

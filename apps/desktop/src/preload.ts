@@ -63,6 +63,7 @@ const bridge: ChordinalNative = {
     readAudio: (dir, file) => ipcRenderer.invoke('folders:readAudio', dir, file),
     writeAudio: (dir, file, bytes) => ipcRenderer.invoke('folders:writeAudio', dir, file, bytes),
     library: () => ipcRenderer.invoke('folders:library'),
+    libraryName: () => ipcRenderer.invoke('folders:libraryName'),
     handed: () => ipcRenderer.invoke('folders:handed'),
     onHandedOver: (fn) => {
       ipcRenderer.on('folders:handedOver', (_e, dir: string) => fn(dir));

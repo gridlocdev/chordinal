@@ -4,7 +4,7 @@
 
 ## Projects
 
-A project is a folder with a `project.json`: tracks, clips of notes, instruments, the mixer, tempo, meter, markers and the names of its chords. Chordinal keeps projects anywhere, in `Documents/Chordinal/` unless you pick somewhere else.
+A project is a folder with a `project.json`: tracks, clips of notes, instruments, the mixer, tempo, meter, markers and the names of its chords. Chordinal keeps projects anywhere, in `Chordinal` at the root of iCloud Drive (on Linux, Windows or a Mac without iCloud Drive, `Documents/Chordinal/`) unless you pick somewhere else.
 
 ## The window
 

@@ -1,7 +1,7 @@
 // The side panel's browser (Chordinal PRD §7), in four tabs: Instruments, the
 // instrument plugins, the instruments by General MIDI family, the synth's presets (§13) and the drum kits in one list
 // with a search field; Tweak, the selected track's instrument (§13, §14, §19); Effects, the track effects (§15.5); and Files, the projects (Open Recent and those in
-// Documents/Chordinal/) and the open project's recorded takes (§9.3). Click a sound to hear it, double-click to put it
+// iCloud Drive/Chordinal/, or Documents/Chordinal/ without iCloud Drive) and the open project's recorded takes (§9.3). Click a sound to hear it, double-click to put it
 // on the selected track, or drag it onto a track. Click a take to read it onto the selected track at the playhead, or
 // drag it onto a track.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -9,7 +9,7 @@ import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
 import { soundfontLibrary, SYNTH_GROUPS, SYNTH_PRESETS } from '@chordinal/audio';
 import type { LibraryPreset, SynthPreset } from '@chordinal/audio';
-import { folderTitle, projectFolders } from '@chordinal/ui';
+import { folderTitle, LIBRARY_NAME, projectFolders } from '@chordinal/ui';
 import { settings, setSettings, selected, selectedTrack, projectName, beat, focus } from '@chordinal/ui';
 import type { BrowserTab } from '@chordinal/ui';
 import type { NativeFolder } from '@chordinal/ui/native-bridge';
@@ -287,11 +287,24 @@ function Effects() {
   );
 }
 
-/** the projects (Recent and Documents/Chordinal) and the open project's recorded takes, in one list (PRD §7.1) */
+/** the projects (Recent and Chordinal's own folder: iCloud Drive/Chordinal or Documents/Chordinal) and the open project's recorded takes, in one list (PRD §7.1) */
 function Files() {
   const open = projectName.value;
   const kept = takesKept.value;
   const [library, setLibrary] = useState<NativeFolder[]>([]);
+  const [libraryName, setLibraryName] = useState(LIBRARY_NAME);
+  useEffect(() => {
+    let live = true;
+    projectFolders.libraryName().then(
+      (n) => {
+        if (live) setLibraryName(n);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
   useEffect(() => {
     let live = true;
     projectFolders.library().then(
@@ -330,7 +343,7 @@ function Files() {
     </div>
   );
   return (
-    <SectionList sections={['Recent', 'Documents/Chordinal', 'Takes']}>
+    <SectionList sections={['Recent', libraryName, 'Takes']}>
       <div class="group" role="heading" aria-level={3}>
         Recent
       </div>
@@ -340,7 +353,7 @@ function Files() {
         <div class="empty">Projects you open or save show here.</div>
       )}
       <div class="group" role="heading" aria-level={3}>
-        Documents/Chordinal
+        {libraryName}
       </div>
       {library.length ? library.map((p) => item(p)) : <div class="empty">No projects saved there yet.</div>}
       <div class="group" role="heading" aria-level={3}>

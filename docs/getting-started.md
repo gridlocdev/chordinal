@@ -31,7 +31,7 @@ The first time you record into Chordinal, macOS asks whether Chordinal may use t
 
 ## Where your files go
 
-- **Projects** are folders wherever you save them, in `Documents/Chordinal/` unless you pick somewhere else. Each holds a `project.json` and, in `takes/`, the recorded takes.
+- **Projects** are folders wherever you save them, in `Chordinal` at the root of iCloud Drive (`Documents/Chordinal/` on Linux, Windows or a Mac without iCloud Drive) unless you pick somewhere else. Each holds a `project.json` and, in `takes/`, the recorded takes.
 - **Sound libraries:** GeneralUser GS comes with the app. FluidR3_GM (148 MB) and MuseScore_General (216 MB) download when you press **Download** in Chordinal's **Instruments** tab.
 
 ## Run it from source
