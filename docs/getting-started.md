@@ -21,7 +21,7 @@ The builds aren't signed with a paid developer certificate yet, so your system m
 
 - **macOS** won't open the app the first time and says Apple can't check it for malicious software. You only need to get past this once:
   - **macOS 15 (Sequoia) or later:** after the warning, open **System Settings → Privacy & Security**, scroll down to the message about the app, click **Open Anyway** and confirm with your password or Touch ID.
-  - **macOS 12 to 14:** right-click (or Control-click) the app, choose **Open**, then **Open** again.
+  - **macOS 13.3 to 14:** right-click (or Control-click) the app, choose **Open**, then **Open** again.
   - **Any version**, in Terminal: `xattr -dr com.apple.quarantine "/Applications/Chordinal.app"`, then open the app normally. This also fixes a message saying the app is damaged.
 - **Windows** SmartScreen may say "Windows protected your PC". Choose **More info**, then **Run anyway**.
 
@@ -45,4 +45,4 @@ just run-desktop      # or just open it in its own window, without installing
 just package-desktop  # make the downloads above for this system, in release/
 ```
 
-The app made by `just install-desktop` runs the project folder itself, so it uses its sound libraries and picks up your changes the next time they open (run `just build` first). More detail is in the [development guide](development.md).
+The app made by `just install-desktop` runs the project folder itself, so it uses its sound libraries and picks up changes to the page the next time it opens (run `just build` first). More detail is in the [development guide](development.md).

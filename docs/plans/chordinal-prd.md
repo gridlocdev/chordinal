@@ -20,12 +20,12 @@ The patterns and step grid spec (`prd.md`, §3 to §7) stays in force. Chordinal
 
 ## §3 One app, one repo
 
-1. Chordinal is the repo's one Electron entry, page bundle, menu bar, settings file and package: `apps/web/src/main.jsx`, built by `just build`, run by `just run-desktop`.
+1. Chordinal is the repo's one desktop entry, page bundle, menu bar, settings file and package: `apps/web/src/main.jsx`, built by `just build`, run by `just run-desktop`.
 2. Shared code:
    - `packages/ui/` holds the views and actions: the arrangement, piano roll, step grid, mixer, transport, browser parts, store, document, commands, clipboard and context menus.
    - `apps/web/` holds only the app's shell, layout, menus and app-only commands.
    - The layer rules put `ui` between the engine packages and `apps/web`.
-3. electron-builder packages it from one config, with its own app id, icon and release flow.
+3. Tauri packages it from one config, with its own app id, icon and release flow.
 4. It reads and writes `project.json` (versions 1 and 2), so projects saved before Music Generator was dropped still open.
 
 ## §4 Starting up and files

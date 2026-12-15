@@ -1,13 +1,13 @@
 # Development
 
-Chordinal is an Electron app. Its interface is [Preact](https://preactjs.com) with [signals](https://preactjs.com/guide/v10/signals/), built by [Vite](https://vite.dev) into `apps/web/dist/`; esbuild bundles the desktop main process. Everything under the interface (the melody transcription, the SoundFont 2 parser and the Web Audio sampler, all written from scratch) is TypeScript or JavaScript ES modules that also run as they are in Node, for the tools and tests. The rules in `AGENTS.md` at the repository root apply to everyone working on it, and the code layout and its layer rules are in [architecture.md](architecture.md).
+Chordinal is a [Tauri](https://tauri.app) app. Its interface is [Preact](https://preactjs.com) with [signals](https://preactjs.com/guide/v10/signals/), built by [Vite](https://vite.dev) into `apps/web/dist/`; Cargo builds the desktop app in `apps/desktop/src-tauri/`, a small Rust program that shows the page in the system's web view. Everything under the interface (the melody transcription, the SoundFont 2 parser and the Web Audio sampler, all written from scratch) is TypeScript or JavaScript ES modules that also run as they are in Node, for the tools and tests. The rules in `AGENTS.md` at the repository root apply to everyone working on it, and the code layout and its layer rules are in [architecture.md](architecture.md).
 
 ## Getting set up
 
-You need Node.js, Python 3 and [just](https://github.com/casey/just).
+You need Node.js, Python 3, [just](https://github.com/casey/just) and, for the desktop app, [Rust](https://rustup.rs) (on Linux also [what Tauri builds on](https://v2.tauri.app/start/prerequisites/#linux) and `libasound2-dev`).
 
 ```bash
-just setup              # pnpm install: the pinned Preact, signals, Vite, esbuild, Electron and dev tools
+just setup              # pnpm install: the pinned Preact, signals, Vite, esbuild, the CLI's Electron and dev tools
 just soundfonts         # download GeneralUser GS, FluidR3_GM and MuseScore_General into soundfonts/
 just build              # bundle apps/web/src/main.tsx into apps/web/dist/
 just run-desktop        # build, then run Chordinal in its own window
@@ -20,11 +20,12 @@ just vst-host           # macOS: fetch Steinberg's VST3 SDK and build the plugin
 
 ## Checking your work
 
-Run both after every change:
+Run `just check` after every change, and `just e2e-desktop` after a change to the desktop app:
 
 ```bash
-just check   # syntax-check every module, build the bundle without writing it, then the layer rules
-just test    # node --test: the tests in test/ for lib/ and *-data.js files
+just check   # everything CI checks: format, lint, types, the bundle, the tests, the Rust code, the browser scenarios
+just test    # only the tests: node --test and Vitest
+just e2e-desktop  # the built desktop app, headless (below)
 ```
 
 ### In a browser
@@ -33,7 +34,7 @@ just test    # node --test: the tests in test/ for lib/ and *-data.js files
 
 ### Browser scenarios
 
-`just e2e` builds the page and runs the scenarios in `e2e/` against the browser build (`apps/web/dist`), served on 127.0.0.1:8823, in headless, muted Chromium from Playwright. They cover start-up, a drum beat in the step grid with play and stop, notes in the piano roll with undo and redo, saving and reopening a project, New with unsaved changes, the ⌘K menu, the shortcuts window and the theme. Pass a file name or Playwright options to run fewer: `just e2e drums`.
+`just e2e` builds the page and runs the scenarios in `e2e/` against the browser build (`apps/web/dist`), served on 127.0.0.1:8823, in headless, muted Chromium and WebKit from Playwright (WebKit is the engine of the desktop app on macOS and Linux). They cover start-up, a drum beat in the step grid with play and stop, notes in the piano roll with undo and redo, saving and reopening a project, New with unsaved changes, the ⌘K menu, the shortcuts window and the theme. Pass a file name or Playwright options to run fewer: `just e2e drums`.
 
 `random-ui.spec.ts` clicks and presses keys at random on the visible controls and fails on any page error or lost focus. It prints the seed of a failing run; replay it with `SEED=4 just e2e random-ui`. `RUNS` (default 3) and `STEPS` (default 40) set how much it does. It never records, opens file pickers or downloads.
 
@@ -41,7 +42,7 @@ Each test starts from a fresh browser profile, so projects (IndexedDB) and setti
 
 `just drive` runs steps against the same build for a quick look without writing a test, for example `just drive cmd:Mixer shot:mixer` or `just drive --dark aria`. The steps are listed at the top of `e2e/drive.ts`.
 
-The whole run takes about 25 seconds, so `just check` runs it too.
+The whole run takes a minute or two, and `just check` runs it too.
 
 ## The command line
 
@@ -79,50 +80,37 @@ In a saved project each take's audio is kept as `<project folder>/takes/take-n.w
 
 ### The desktop app
 
-`just run-desktop` builds the page and the main process, then runs Chordinal from the checkout in Electron. On macOS it opens `build/dev/Chordinal.app`, a renamed copy of Electron made by `tools/install-app.sh --dev` (and remade when Electron, the icon or that script changes), so the menu bar, the Dock and the microphone prompt say Chordinal. The main process (`apps/desktop/src/chordinal.ts` and what it imports) is bundled by `tools/build.mjs` into `apps/desktop/dist/chordinal.js`, and its preload into `dist/preload.cjs`: a packaged app can't run TypeScript from `node_modules`, and a sandboxed preload can't load other files. Every IPC handler goes through `apps/desktop/src/ipc.ts`, which refuses a message from any frame that isn't the app's own page on `app://game/`. `just install-desktop` (`tools/install-app.sh`) makes it an app you open from the Dock: on macOS a copy of the Electron in `node_modules`, renamed to Chordinal with its own bundle id and icon, whose only code is a stub that loads `apps/desktop/dist/chordinal.js` from the checkout, so it always runs what's checked out (as last built), with its `soundfonts/`. If that app is running, it asks in a dialog whether to quit it (**Install and Restart**), quits it as ⌘Q would, so a project with unsaved changes asks about them first, installs and opens it again; **Cancel** leaves it running and installs nothing. On Linux it adds a launcher to `~/.local/share/applications`. Run it again after moving the checkout or updating Electron. To share it, make release builds (below).
+`just run-desktop` builds the page and a debug build of the app, then runs Chordinal from the checkout. On macOS it opens `build/dev/Chordinal.app`, under its own bundle id, so the microphone prompt is for Chordinal and not for the terminal. The app is in `apps/desktop/src-tauri/`; the modules are listed in [architecture.md](architecture.md). `just install-desktop` (`tools/install-app.sh`) makes it an app you open from the Dock: on macOS `~/Applications/Chordinal.app`, which runs the page the checkout was last built into, with its `soundfonts/` and plugin helper. If that app is running, it asks in a dialog whether to quit it (**Install and Restart**), quits it as ⌘Q would, so a project with unsaved changes asks about them first, installs and opens it again; **Cancel** leaves it running and installs nothing. On Linux it adds a launcher to `~/.local/share/applications`. Run it again after changing `apps/desktop` or moving the checkout. To share it, make release builds (below).
 
-`apps/desktop/src/shell.ts` serves the repository on a private `app://game/` origin and lets that origin (and nothing else) use the microphone. The settings (library, panel sizes, browser tab, last project, grid, theme) go to `save.json` in Electron's user data folder (`Chordinal`) through `apps/desktop/src/preload.ts`, beside Open Recent. Projects are folders anywhere on disk, saved in `~/Library/Mobile Documents/com~apple~CloudDocs/Chordinal/` (iCloud Drive/Chordinal in the Finder) unless you pick somewhere else; Linux, Windows and a Mac without iCloud Drive use `Documents/Chordinal/` (`apps/desktop/src/default-folder.ts`). On macOS `just run-desktop` starts Electron with `open`, so the microphone prompt is for the app and not for the terminal. If you refused it, turn on Electron (or Chordinal, for the installed app) under System Settings → Privacy & Security → Microphone.
+The app serves its page on `chordinal://localhost/` and lets that page (and nothing else) use the microphone. The settings (library, panel sizes, browser tab, last project, grid, theme) go to `save.json` in the app's data folder (`Chordinal`, in `~/Library/Application Support` on a Mac), beside Open Recent and, in `recovery/`, the work not yet saved. Projects are folders anywhere on disk, saved in `~/Library/Mobile Documents/com~apple~CloudDocs/Chordinal/` (iCloud Drive/Chordinal in the Finder) unless you pick somewhere else; Linux, Windows and a Mac without iCloud Drive use `Documents/Chordinal/` (`places.rs`). If you refused the microphone, turn Chordinal on under System Settings → Privacy & Security → Microphone. macOS ties that answer to the app's signature, and these builds are signed for no one in particular, so a new build may have to ask again.
 
 The icon is drawn by hand in `apps/desktop/assets/icon.svg`, a tile on Apple's icon grid with a white glyph. `just icons` (`tools/make-icons.sh`, needs Inkscape) renders it into `apps/desktop/assets/icon/`: `icon.icns` for the macOS app, which `just install-desktop` and the release builds put in the bundle, `icon.ico` and `icon.png` for Windows and Linux (the window's icon). The rendered files are committed, so only a change to the SVG needs Inkscape.
 
-Two flags help while working on it:
+Flags that help while working on it:
 
-- `--dev` (what `just run-desktop-watch` passes) reloads the window whenever `dist/` changes.
-- `--headless` shows no window and mutes the audio, asks for no microphone, and keeps its settings
-  in a temporary folder. Use it for scripted UI tests (for example with Playwright's `_electron`),
-  so they don't play sound or change your settings.
+- `--dev` (what `just run-desktop-watch` passes) reloads the window whenever `apps/web/dist/` changes. A change to the Rust code needs `just run-desktop` again.
+- `--headless` shows no window, Dock icon, dialog or notification, plays no sound, never opens the microphone or a MIDI device, and keeps its settings and projects in a temporary folder, or in `--profile=<folder>`.
+- `--pretend-microphone`, in a headless debug build, gives the page a generated beep as its microphone.
 
-  Menus in a headless run: click a menu-bar item with
-  `app.evaluate(({ Menu }, id) => Menu.getApplicationMenu().getMenuItemById(id).click(), 'undo')`
-  (ids are the keys of `COMMANDS` in `packages/ui/src/commands.ts`; Cmd shortcuts belong to the menu bar,
-  so a scripted `Meta+Z` does nothing). A right-click menu isn't shown; it is kept as
-  `globalThis.contextMenu` in the main process, whose `items` a test can read and click.
-
-  Nothing else reaches the screen in a headless run either: closing or reloading with unsaved changes closes without asking (Chordinal asks in its own window, which a test answers by clicking), the file dialogs answer as if cancelled unless a test queued an answer in `globalThis.headlessAnswers` (`{ saveDialog: [path], openDialog: [path] }`) in the main process, and opening a doc, a link or the Finder does nothing. Each of these is kept in `globalThis.headlessPrompts` in the main process for a test to read (`apps/desktop/src/headless-screen.ts`, tested in `test/electron/`). A test that launches the app kills it when done.
-
-  Exports in a headless run: swap the save dialog for a stub in the main process, with
-  `ipcMain.removeHandler('file:save')` and a new `ipcMain.handle('file:save', …)` that keeps the
-  bytes, then run `exportAudio`, press Export in the dialog and read the WAV it was given. Stems go
-  through `file:chooseFolder` and `file:writeInFolder`; stub those the same way. The audio export
-  renders offline, so it works with the audio muted.
+`just e2e-desktop` runs the scenarios in `e2e/desktop*.spec.ts` on a debug build, headless, each on a throwaway profile. `e2e/desktopApp.ts` starts the app and talks to it over its stdin and stdout (`checks.rs`, left out of release builds): it runs code in the page, presses keys and clicks the menu bar through AppKit, answers the dialogs, takes pictures and crashes the page or the app. A change to `checks.rs` needs the same care as the app's own code, since a check that opens a real device or a dialog does it on the person's Mac: WebKit's own pretend microphone opens the real one, for example, so it isn't used.
 
 ### VST3 plugins
 
 On macOS the desktop app plays VST3 instrument and effect plugins (PRD §19) through `chordinal-vst-host`, a helper in `apps/vst-host/` that runs one plugin per process. `just vst-host` clones Steinberg's VST3 SDK (MIT) at a pinned tag into `apps/vst-host/vst3sdk/` (git-ignored) and builds the helper with Xcode's clang into `apps/vst-host/build/release/`, where `just run-desktop` finds it; `just vst-host debug` builds one with AddressSanitizer and UBSan into `build/debug/`. Without the helper, **Use a Plugin…** lists nothing.
 
-`test/electron/vst-host.test.js` drives the helper as the app does: it lists a bundle's plugins, plays a note and checks it sounds, round-trips the state, and runs a sine through an effect. It uses Surge XT (free, from surge-synthesizer.github.io) when it's installed, or the bundles in `CHORDINAL_TEST_VST3` and `CHORDINAL_TEST_VST3_FX`, and skips otherwise. It never opens a plugin's window. `test/electron/plugin-effect.test.js` runs the app headless and exports a one-note song with Surge XT as the track's instrument, then with Surge XT Effects in the track's strip, checking the export sounds and starts on the beat; it skips unless both are installed and the helper is built.
+`just vst-test-plugins` builds two plugins of the repo's own, an instrument and an effect (`apps/vst-host/test/plugins.cpp`), into `apps/vst-host/build/test/`. They are never installed. `test/vst-host/helper.test.js` drives the helper with them as the app does: it plays a note and checks it sounds, round-trips the state, and runs a sine through the effect. `e2e/desktop-sound.spec.ts` uses them in the app. No test loads a plugin you have installed.
 
-Release builds don't carry the helper yet, so plugins play only when Chordinal runs from a checkout with the helper built.
+A package made on a Mac carries the helper, built for that Mac's processor.
 
 ### Release builds
 
-`just package-desktop` builds the installable app for this OS with electron-builder, from `apps/desktop/electron-builder.json`, into `release/chordinal/`. On macOS it is a `.dmg` and a `.zip` for Apple silicon and for Intel, ad-hoc signed and not notarized; on Windows an NSIS installer; on Linux a `.flatpak` bundle. The Flatpak needs `flatpak` and `flatpak-builder` and the Flathub remote (`flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`), from which it installs the freedesktop runtime and the Electron base app it's built on (version `flatpak.runtimeVersion`). It may use Wayland or X11, the GPU, the network (downloads), PulseAudio or PipeWire (sound and the microphone), and the home folder, since projects can be anywhere. Its settings and downloaded libraries go in `~/.var/app/<app id>/`. It carries `dist/`, `src/`, `electron/`, the docs and the tools its main process uses, unpacked (no asar), plus, as a resource, `soundfonts/GeneralUser-GS/` (downloaded first if it's missing). Its Electron fuses are set by `electronFuses` in that config: no running as a plain Node.js (`ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS`, `--inspect`) and no extra privileges for `file://` pages (the app's page is on `app://`). Cookie encryption stays off, since on macOS it adds a Keychain item and can ask for access. The two asar fuses (`OnlyLoadAppFromAsar`, `EnableEmbeddedAsarIntegrityValidation`) stay off too, since there is no asar. `just install-desktop` sets the same fuses on the app it installs (`tools/fuses.mjs`), since that app is a copy of Electron, not this package; the `--dev` copy that `just run-desktop` opens keeps them on. `npx @electron/fuses read --app <path to Chordinal.app>` shows them. `test/tools/packaging.test.js` follows the app's imports from its entry and page and fails when a file it loads isn't in the config's `files`.
+`just package-desktop` builds the installable app for this OS with Tauri (`apps/desktop/scripts/package.mjs`) into `release/chordinal/`. On macOS it is a `.dmg` and a `.zip` for this Mac's processor, ad-hoc signed and not notarized; on Windows an NSIS installer; on Linux a `.flatpak` bundle. The Flatpak (`apps/desktop/flatpak/`) needs `flatpak` and `flatpak-builder` and the Flathub remote (`flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo`), from which it installs the GNOME runtime it's built on, which has WebKitGTK. It may use Wayland or X11, devices (the GPU and MIDI keyboards), the network (downloads), PulseAudio or PipeWire (sound and the microphone), and the home folder, since projects can be anywhere. Its settings and downloaded libraries go in `~/.var/app/<app id>/`. A package carries what `apps/desktop/scripts/release-files.mjs` lists, the built page, the docs and `soundfonts/GeneralUser-GS/` (downloaded first if it's missing), and on a Mac the plugin helper. `just package-desktop-dir` makes only the `.app`.
 
-A release build takes its SoundFonts from the app's resources, then from `soundfonts/` in Electron's user data folder, where the Instruments tab's **Download** puts FluidR3_GM and MuseScore_General (`apps/desktop/src/soundfont-download.ts`: the same sources as `tools/fetch-soundfonts.sh`, read as they stream in, into a temporary folder renamed when done; `app.isPackaged` in `apps/desktop/src/shell.ts`).
+A release build takes its SoundFonts from the app's resources, then from `soundfonts/` in the app's data folder, where the Instruments tab's **Download** puts FluidR3_GM and MuseScore_General (`soundfonts.rs`: the same sources as `tools/fetch-soundfonts.sh`, read as they stream in, into a temporary folder renamed when done).
 
-A headless run uses a temporary user data and Documents folder, and keeps its projects in that Documents folder even on a Mac with iCloud Drive, so a test of a release build can launch `release/chordinal/mac-arm64/Chordinal.app/Contents/MacOS/Chordinal --headless` with Playwright's `_electron.launch({ executablePath })`. `npx electron-builder --mac dir --arm64 --config apps/desktop/electron-builder.json` builds only the `.app`, which is quicker for that.
+A release build can be run with `--headless --profile=<folder>` too, but has no check channel; build with `--debug --features packaged` to drive one that uses its own resources.
 
-To publish a release, set `version` in `package.json`, commit, and push a tag `v<version>`. `.github/workflows/release.yml` tests and builds the app on macOS, Windows and Linux and attaches the builds to one draft release on GitHub; check it and publish it there.
+To publish a release, set `version` in `package.json`, `apps/desktop/package.json` and `apps/desktop/src-tauri/Cargo.toml` (a test checks they agree), commit, and push a tag `v<version>`. `.github/workflows/release.yml` tests and builds the app on macOS, Windows and Linux and attaches the builds to one draft release on GitHub; check it and publish it there.
 
 ## Adding a command
 
@@ -140,7 +128,7 @@ Add it to `COMMANDS` in `packages/ui/src/commands.ts` with a label, an `accelera
 downloads every library (or the ones named, like `just soundfonts generaluser`) that isn't on disk
 yet, with its license file next to its `.sf2`. `just package-desktop` runs it for GeneralUser GS only,
 and the release workflow runs it once per release, in its own job, and hands the file to each platform's
-build. A release build downloads the other two itself (`apps/desktop/src/soundfont-download.ts`). The web
+build. A release build downloads the other two itself (`soundfonts.rs`). The web
 deploy doesn't download any: the server keeps its copies, and the deploy leaves them alone, so a new or
 updated library is copied to the server by hand. Checks and tests never download them. The libraries and their folders are listed in
 `packages/audio/src/soundfont-libraries-data.ts`.
@@ -148,8 +136,8 @@ updated library is copied to the server by hand. Checks and tests never download
 ### Adding or replacing a library
 
 1. Put the `.sf2` and its license file in `soundfonts/<folder>/`, and add the download to
-   `tools/fetch-soundfonts.sh`, so `just soundfonts` fetches it too (and copy it to the web server), and to `DOWNLOADS`
-   in `apps/desktop/src/soundfont-download.ts`, so a release build can download it.
+   `tools/fetch-soundfonts.sh`, so `just soundfonts` fetches it too (and copy it to the web server), and to `LIBRARIES`
+   in `apps/desktop/src-tauri/src/soundfonts.rs`, so a release build can download it.
 2. Add the library to `LIBRARY_SOURCES` in `packages/audio/src/soundfont-libraries-data.ts`.
 3. Run `just catalog` to regenerate `packages/audio/src/soundfont-catalog-data.ts`, the list of every
    file and preset that lets the instrument menu load without the files.
