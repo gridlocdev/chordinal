@@ -117,19 +117,23 @@ test.describe('Drums and patterns', () => {
     if (!box) throw new Error('the drum lane has no size');
     expect(box.height).toBeGreaterThan(58 + 14 * 4);
     // the clip's ends, from where its first strip is drawn: a bar of sixteen 1/16 steps
-    const [left, right] = await lane.locator('canvas').evaluate((c: HTMLCanvasElement) => {
-      const k = c.width / c.clientWidth,
-        y = Math.round((58 + 7) * k),
-        row = c.getContext('2d')!.getImageData(0, y, c.width, 1).data;
-      let a = -1,
-        b = -1;
-      for (let x = 0; x < c.width; x++)
-        if (row[x * 4 + 3]! > 0) {
-          if (a < 0) a = x;
-          b = x;
-        }
-      return [a / k, (b + 1) / k];
-    });
+    const ends = () =>
+      lane.locator('canvas').evaluate((c: HTMLCanvasElement): [number, number] => {
+        const k = c.width / c.clientWidth,
+          y = Math.round((58 + 7) * k),
+          row = c.getContext('2d')!.getImageData(0, y, c.width, 1).data;
+        let a = -1,
+          b = -1;
+        for (let x = 0; x < c.width; x++)
+          if (row[x * 4 + 3]! > 0) {
+            if (a < 0) a = x;
+            b = x;
+          }
+        return [a / k, (b + 1) / k];
+      });
+    // the lane has its size a frame before its canvas is drawn
+    await expect.poll(async () => (await ends())[1]).toBeGreaterThan(0);
+    const [left, right] = await ends();
     const step = (right - left) / 16,
       at = (row: number, i: number) => ({ x: box.x + left + (i + 0.5) * step, y: box.y + 58 + row * 14 + 7 });
     const click = async (row: number, i: number) => {
