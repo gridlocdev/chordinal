@@ -1,55 +1,55 @@
-// The installable app (apps/desktop/electron-builder.json, built by electron-builder): it ships every file its main
-// process loads (bundled into one file), the built page, the docs and its icons (Chordinal PRD §3.3).
+// The installable app (apps/desktop/src-tauri/tauri.conf.json and scripts/package.mjs, built by Tauri): it is named and
+// numbered as the releases before it, asks for the microphone, opens MIDI files, and carries the page, the docs, the
+// SoundFont, the plugin helper and its icons (Chordinal PRD §3.3).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RESOURCES, releaseName } from '../../apps/desktop/scripts/release-files.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const DESKTOP = path.join(ROOT, 'apps/desktop');
-const read = (rel)=> readFileSync(path.join(DESKTOP, rel), 'utf8');
-const pkg = JSON.parse(read('package.json'));
-const config = JSON.parse(read('electron-builder.json'));
+const TAURI = path.join(ROOT, 'apps/desktop/src-tauri');
+const read = (file)=> readFileSync(path.join(ROOT, file), 'utf8');
+const pkg = JSON.parse(read('apps/desktop/package.json'));
+const config = JSON.parse(read('apps/desktop/src-tauri/tauri.conf.json'));
 
-/** whether electron-builder's `files` take `rel` in (the patterns used here: a file, or a folder/**) */
-const shipped = (files, rel)=> files.some(p => !p.startsWith('!') && (p.endsWith('/**') ? rel.startsWith(p.slice(0, -2)) : rel === p));
-
-test('the build ships the bundled main process and what it loads at run time, and no workspace package', ()=>
+test('the packages keep the names they have always had', ()=>
 {
-    // tools/build.mjs bundles src/chordinal.ts, and the packages it imports, into dist/chordinal.js: a packaged app
-    // can't run the packages' TypeScript from node_modules
-    assert.equal(config.extraMetadata.main, 'dist/chordinal.js');
-    for (const rel of ['dist/chordinal.js', 'dist/preload.cjs', 'assets/icon/icon.png', 'package.json'])
-        assert.ok(shipped(config.files, rel), `add ${rel} to electron-builder.json "files"`);
-    assert.ok(!shipped(config.files, 'src/chordinal.ts'), 'the unbundled sources stay out');
-    assert.deepEqual(Object.keys(pkg.dependencies ?? {}), [], 'the main process is bundled: it has no dependencies to ship');
-    assert.match(readFileSync(path.join(ROOT, 'tools/build.mjs'), 'utf8'), /apps\/desktop/);
+    assert.equal(releaseName('1.1.0', 'darwin', 'arm64', '.dmg'), 'Chordinal-1.1.0-mac-arm64.dmg');
+    assert.equal(releaseName('1.1.0', 'darwin', 'x64', '.zip'), 'Chordinal-1.1.0-mac-x64.zip');
+    assert.equal(releaseName('1.1.0', 'win32', 'x64', '.exe'), 'Chordinal-1.1.0-win-x64.exe');
+    assert.equal(releaseName('1.1.0', 'linux', 'x64', '.flatpak'), 'Chordinal-1.1.0-linux-x86_64.flatpak');
 });
 
 test('the build ships the page, the docs and the bundled SoundFont as resources', ()=>
 {
-    const to = Object.fromEntries(config.extraResources.map(r => [r.to, r.from]));
-    assert.equal(to.web, '../web/dist');
-    assert.equal(to.docs, '../../docs');
-    assert.equal(to['README.md'], '../../README.md');
-    assert.ok(to['soundfonts/GeneralUser-GS']);
-    assert.ok(existsSync(path.join(ROOT, 'apps/web/index.html')));
+    assert.equal(RESOURCES.web, 'apps/web/dist');
+    assert.equal(RESOURCES.docs, 'docs');
+    assert.equal(RESOURCES['README.md'], 'README.md');
+    assert.equal(RESOURCES.LICENSE, 'LICENSE');
+    assert.equal(RESOURCES['soundfonts/GeneralUser-GS'], 'soundfonts/GeneralUser-GS');
+    for (const file of ['apps/web/index.html', 'docs', 'README.md', 'LICENSE']) assert.ok(existsSync(path.join(ROOT, file)));
 });
 
 test('its icons are there', ()=>
 {
-    for (const file of [config.mac.icon, config.win.icon, config.linux.icon])
-        assert.ok(existsSync(path.join(DESKTOP, file)), `${file} is missing: run just icons`);
+    for (const file of config.bundle.icon) assert.ok(existsSync(path.join(TAURI, file)), `${file} is missing: run just icons`);
 });
 
-test('the app asks for the microphone and is named chordinal', ()=>
+test('the app asks for the microphone, opens MIDI files and is the same app as before', ()=>
 {
-    assert.equal(config.extraMetadata.productName, config.productName);
-    assert.ok(config.mac.extendInfo.NSMicrophoneUsageDescription);
-    assert.equal(config.extraMetadata.name, 'chordinal');
-    const root = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    assert.equal(config.identifier, 'dev.gridloc.chordinal');
+    assert.equal(config.productName, pkg.productName);
+    assert.match(read('apps/desktop/src-tauri/Info.plist'), /NSMicrophoneUsageDescription/);
+    assert.match(read('apps/desktop/src-tauri/Entitlements.plist'), /com\.apple\.security\.device\.audio-input/);
+    assert.deepEqual(config.bundle.fileAssociations[0].ext, ['mid', 'midi', 'smf']);
+});
+
+test('every version is the same', ()=>
+{
+    const root = JSON.parse(read('package.json'));
     assert.equal(root.name, 'chordinal');
-    assert.equal(pkg.homepage, 'https://github.com/gridlocdev/chordinal');
-    assert.equal(root.build, undefined, 'the build settings live in apps/desktop/electron-builder.json');
+    assert.equal(pkg.version, root.version);
+    assert.match(read('apps/desktop/src-tauri/Cargo.toml'), new RegExp(`^version = "${root.version}"$`, 'm'));
 });

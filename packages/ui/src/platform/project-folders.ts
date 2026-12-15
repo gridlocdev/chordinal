@@ -1,5 +1,5 @@
 // Chordinal's projects (Chordinal PRD §4): folders anywhere on disk, each named by its path, reached through the
-// desktop app (apps/desktop/src/chordinal.ts), which lets the page reach only folders the user picked or has in Open Recent.
+// desktop app (apps/desktop/src-tauri/src/projects.rs), which lets the page reach only folders the user picked or has in Open Recent.
 import { nativeStore } from '../store/native-store.ts';
 import { browserStore } from '../store/browser-store.ts';
 import { idbKeyValue } from '../store/idb-keyval.ts';

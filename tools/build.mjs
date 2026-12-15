@@ -1,7 +1,5 @@
 // Builds the page (apps/web/index.html and everything it imports) into apps/web/dist/ with Vite, for the desktop
-// app to serve; the desktop app's main process into
-// apps/desktop/dist/, with the workspace packages it uses inlined, since a packaged app can't run TypeScript from
-// node_modules; and the CLI into apps/cli/dist/ (chordinal.mjs, its render browser electron.mjs and page.js).
+// app to serve (Cargo builds the app itself: `just build-desktop`); and the CLI into apps/cli/dist/ (chordinal.mjs, its render browser electron.mjs and page.js).
 //   node tools/build.mjs           build once
 //   node tools/build.mjs --cli     build the CLI only (`just cli`, `just compose`, `just export`)
 //   node tools/build.mjs --check   bundle without writing, to find errors (`just check`)
@@ -19,27 +17,6 @@ const { build: viteBuild } = await import(pathToFileURL(createRequire(path.join(
 
 /** the page, through Vite (apps/web/vite.config.ts) */
 const page = (extra = {}) => viteBuild({ root: web, configFile: path.join(web, 'vite.config.ts'), logLevel: 'warn', ...extra });
-
-// the desktop app's main process: Node, with Electron and Node's own modules left to it
-const desktop = path.join(root, 'apps/desktop');
-const main = {
-    entryPoints: { chordinal: path.join(desktop, 'src/chordinal.ts') },
-    outdir: path.join(desktop, 'dist'),
-    bundle: true,
-    platform: 'node',
-    format: 'esm',
-    target: 'node24',
-    external: ['electron'],
-    sourcemap: 'linked',
-    logLevel: 'info',
-};
-// its preload: a sandboxed preload is CommonJS and can't load other files
-const preload = {
-    ...main,
-    entryPoints: { preload: path.join(desktop, 'src/preload.ts') },
-    format: 'cjs',
-    outExtension: { '.js': '.cjs' },
-};
 
 // the CLI: a Node script, the Electron main process it renders in, and that window's page
 const cliDir = path.join(root, 'apps/cli');
@@ -81,16 +58,12 @@ else if (process.argv.includes('--watch'))
 else if (process.argv.includes('--check'))
 {
     await page({ build: { write: false } });
-    await esbuild.build({ ...main, write: false, logLevel: 'warning' });
-    await esbuild.build({ ...preload, write: false, logLevel: 'warning' });
     await esbuild.build({ ...cli, write: false });
     await esbuild.build({ ...cliPage, write: false });
 }
 else
 {
     await page();
-    await esbuild.build(main);
-    await esbuild.build(preload);
     await esbuild.build(cli);
     await esbuild.build(cliPage);
 }

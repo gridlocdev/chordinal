@@ -11,6 +11,7 @@ import type { Project } from '@chordinal/daw';
 import { setPlace } from '@chordinal/ui';
 import { openProject, openNew, discardOk, openMidi } from '@chordinal/ui';
 import { askChoice, askText, askYes } from '@chordinal/ui';
+import { endTake, isRecording, recover, startRecovery } from '@chordinal/ui';
 import { onDisk } from '@chordinal/ui';
 import { project, projectName, dirty, settings, setSettings, saveSettingsNow, notify } from '@chordinal/ui';
 
@@ -101,7 +102,15 @@ export async function clearRecent(): Promise<void> {
 
 let listening = false;
 
-/** start-up (§4.1, §4.2): a MIDI file or a folder handed over (§9.2), else the project open at the last quit, else a
+/** a MIDI file or a folder handed over as Chordinal started (§9.2), opened; false when there was none */
+async function openHanded(): Promise<boolean> {
+  const midi = await projectFolders.handedMidi().catch(() => null);
+  if (midi && (await openMidi(midi))) return true;
+  const handed = await projectFolders.handed().catch(() => '');
+  return !!handed && (await openProject(handed));
+}
+
+/** start-up (§4.1, §4.2): what a crash left unsaved, else a MIDI file or a folder handed over (§9.2), else the project open at the last quit, else a
  * new one, saying nothing */
 export async function startUp(): Promise<void> {
   await refreshRecent();
@@ -112,10 +121,12 @@ export async function startUp(): Promise<void> {
     projectFolders.onMidiHandedOver((file) => void openMidi(file));
   }
   listening = true;
-  const midi = await projectFolders.handedMidi().catch(() => null);
-  if (midi && (await openMidi(midi))) return;
-  const handed = await projectFolders.handed().catch(() => '');
-  if (handed && (await openProject(handed))) return;
+  if (await recover()) {
+    // it asks about what was brought back first, in the window, which isn't drawn yet
+    void openHanded();
+    return;
+  }
+  if (await openHanded()) return;
   const last = settings.value.project;
   if (last && (await projectFolders.exists(last)) && (await openProject(last))) return;
   await openNew(newSongProject(), { clean: true });
@@ -128,9 +139,11 @@ export function watchWindow(): void {
     document.title = `${dirty.value ? '• ' : ''}${project.value.title} — Chordinal`;
   });
   effect(() => {
-    docWindow.dirty(dirty.value);
+    docWindow.dirty(dirty.value || isRecording());
   });
+  startRecovery();
   docWindow.onClosing(async () => {
+    await endTake();
     if (!(await discardOk())) return;
     await saveSettingsNow();
     docWindow.close();

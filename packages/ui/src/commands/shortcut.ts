@@ -1,5 +1,5 @@
 // A shortcut written once, as `mod+shift+s`, `alt+,` or `space`: `mod` is Cmd on macOS and Ctrl elsewhere. The same
-// value matches key presses, writes the label (⌘⇧S, or Ctrl+Shift+S) and gives Electron its accelerator, so the
+// value matches key presses, writes the label (⌘⇧S, or Ctrl+Shift+S) and gives the menu bar its accelerator, so the
 // three never disagree.
 
 export interface Shortcut {
@@ -126,7 +126,7 @@ export function formatShortcut(s: Shortcut, mac = isMac): string {
   return [(s.mod || s.ctrl) && 'Ctrl', s.alt && 'Alt', s.shift && 'Shift', key].filter(Boolean).join('+');
 }
 
-/** Electron's accelerator (CmdOrCtrl+Shift+S) */
+/** the menu bar's accelerator (CmdOrCtrl+Shift+S) */
 export function toAccelerator(s: Shortcut): string {
   const names: Record<string, string> = {
     enter: 'Return',

@@ -3,15 +3,15 @@ set shell := ["bash", "-cu"]
 
 app_name := "Chordinal"
 dev_app := "build/dev/Chordinal.app"
-entry := "apps/desktop/dist/chordinal.js"
+tauri := "apps/desktop/src-tauri"
 
 default:
     @just --list --unsorted
 
 # ── Run (dev) ─────────────────────────────────────────────────────────────
 
-# On macOS it opens a renamed copy of Electron (build/dev/Chordinal.app, remade when Electron or the icon changes), so
-# the menu bar, the Dock and the microphone prompt say Chordinal, not Electron or the terminal.
+# On macOS it opens a debug build as an app (build/dev/Chordinal.app), so the microphone prompt says Chordinal, not the
+# terminal.
 # Desktop app in its own window (builds first). Projects are folders anywhere, iCloud Drive/Chordinal/ by default.
 [group('run')]
 run-desktop: build _dev-app
@@ -20,7 +20,7 @@ run-desktop: build _dev-app
     if [ "$(uname)" = Darwin ]; then
         open -W -n "{{ dev_app }}"
     else
-        npx electron "{{ entry }}"
+        "{{ tauri }}/target/debug/chordinal"
     fi
 
 # Desktop app in dev mode: rebuilds on every change and reloads the window.
@@ -33,7 +33,7 @@ run-desktop-watch: build _dev-app
     if [ "$(uname)" = Darwin ]; then
         open -W -n "{{ dev_app }}" --args --dev
     else
-        npx electron "{{ entry }}" --dev
+        "{{ tauri }}/target/debug/chordinal" --dev
     fi
 
 # The built page in your web browser, with soundfonts/ (http://127.0.0.1:8020 or the next free port). Ctrl-C stops it.
@@ -52,7 +52,7 @@ cli *args: _deps
 
 # ── Build and package ─────────────────────────────────────────────────────
 
-# Build everything: the page (apps/web/dist), the desktop app (apps/desktop/dist) and the CLI (apps/cli/dist).
+# Build the page (apps/web/dist) and the CLI (apps/cli/dist). `just build-desktop` builds the desktop app.
 [group('build')]
 build: _deps
     pnpm build
@@ -62,6 +62,11 @@ build: _deps
 build-cli: _deps
     node tools/build.mjs --cli
 
+# Build the desktop app for testing (a debug build, not packaged; needs Rust).
+[group('build')]
+build-desktop: build
+    pnpm --filter @chordinal/desktop build:debug
+
 # Regenerate the app icon files in apps/desktop/assets/icon from icon.svg (needs Inkscape; .icns needs macOS).
 [group('build')]
 icons:
@@ -70,11 +75,15 @@ icons:
 # It comes with GeneralUser GS (downloaded first if missing); the app downloads the other libraries itself.
 # Package the desktop app for this OS into release/chordinal (macOS .dmg and .zip, Windows installer, Linux .flatpak).
 [group('build')]
-package-desktop: build
-    bash tools/fetch-soundfonts.sh generaluser
-    cd apps/desktop && npx electron-builder --config electron-builder.json --publish never
+package-desktop: build _package-parts
+    pnpm --filter @chordinal/desktop package
 
-# It runs the checkout's code and soundfonts/, so changes show up the next time it opens; run it again after moving the checkout.
+# The packaged app alone, without a .dmg or .zip, for local testing (macOS): release/chordinal/mac-arm64/Chordinal.app.
+[group('build')]
+package-desktop-dir: build _package-parts
+    pnpm --filter @chordinal/desktop package --dir
+
+# It runs the checkout's page and soundfonts/, so changes show up the next time it opens; run it again after changing apps/desktop or moving the checkout.
 # Install an app that runs this checkout: ~/Applications/Chordinal.app on macOS, a launcher on Linux.
 [group('build')]
 install-desktop: build
@@ -82,12 +91,12 @@ install-desktop: build
 
 # ── Quality ───────────────────────────────────────────────────────────────
 
-# Everything CI checks: format, lint, typecheck, build, tests and browser scenarios.
+# Everything CI checks: format, lint, typecheck, build, tests, the desktop app's Rust code and browser scenarios.
 [group('quality')]
 check: _deps
     pnpm check
 
-# With no arguments it also runs node --test (test/, with the headless Electron tests); arguments go to Vitest alone.
+# With no arguments it also runs node --test (test/, with the CLI's render browser); arguments go to Vitest alone.
 # Run the tests once (pass a file or -t "name" to narrow them).
 [group('quality')]
 [positional-arguments]
@@ -116,6 +125,7 @@ typecheck: _deps
 [group('quality')]
 fmt: _deps
     pnpm format
+    cd {{ tauri }} && cargo fmt
 
 # Check formatting without changing anything.
 [group('quality')]
@@ -133,11 +143,11 @@ fuzz runs="500": _deps
     RUNS={{ runs }} pnpm vitest run -t random --testTimeout=0
 
 # `"$@"` keeps quoting, so `just e2e -g "two words"` stays one pattern.
-# Browser scenarios against the built page in headless, muted Chromium (just e2e drums · SEED=4 just e2e random-ui).
+# Browser scenarios against the built page in headless, muted Chromium and WebKit (just e2e drums · SEED=4 just e2e random-ui).
 [group('quality')]
 [positional-arguments]
 e2e *args: build
-    pnpm exec playwright test -c e2e/playwright.config.ts "$@"
+    pnpm exec playwright test -c e2e/playwright.config.ts --project=chromium --project=webkit "$@"
 
 # Drive the page headlessly for a quick look: just drive cmd:Mixer shot:mixer · just drive --dark aria
 [group('quality')]
@@ -157,13 +167,16 @@ soak runs="1000": build
     RUNS={{ runs }} SEED_BASE=$base pnpm vitest run -t random --testTimeout=0 --silent=passed-only || status=1
     # Its own folder: a replay or the next soak clears .e2e-results, not this run's screenshots and traces.
     echo "Random-use failures keep their screenshots and traces in .e2e-soak/$base."
-    RUNS=25 SEED_BASE=$base pnpm exec playwright test -c e2e/playwright.config.ts -g random --output=".e2e-soak/$base" || status=1
+    RUNS=25 SEED_BASE=$base pnpm exec playwright test -c e2e/playwright.config.ts --project=chromium --project=webkit -g random --output=".e2e-soak/$base" || status=1
     exit $status
 
-# Desktop tests: the built Electron app, headless (no window, no Dock icon), each file on a throwaway profile.
+# Desktop checks: the built app, headless (no window, sound, microphone or Dock icon), each on a throwaway profile.
+# Arguments filter them, as for `just e2e`. On a Mac they build the plugin helper and the tests' own plugins first.
 [group('quality')]
-e2e-desktop: build
-    node --test 'test/electron/*.test.js'
+[positional-arguments]
+e2e-desktop *args: build-desktop
+    if [ "$(uname)" = Darwin ]; then just vst-host vst-test-plugins; fi
+    pnpm exec playwright test -c e2e/playwright.config.ts --project=desktop "$@"
 
 # ── Music ─────────────────────────────────────────────────────────────────
 
@@ -181,12 +194,12 @@ catalog:
 
 # ── Housekeeping ──────────────────────────────────────────────────────────
 
-# Install dependencies (pnpm via corepack) and Electron's binary.
+# Install dependencies (pnpm via corepack), and Electron's binary for the CLI.
 [group('housekeeping')]
 setup:
     corepack enable
     pnpm install
-    @[ -f node_modules/electron/path.txt ] || node node_modules/electron/install.js
+    @[ -f apps/cli/node_modules/electron/path.txt ] || node apps/cli/node_modules/electron/install.js
 
 # e.g. just soundfonts · just soundfonts generaluser
 # Download the openly licensed SoundFont libraries into soundfonts/ (all, or those named; ones there are skipped).
@@ -206,10 +219,17 @@ vst-sdk:
 vst-host mode='release': vst-sdk
     bash apps/vst-host/build.sh {{mode}}
 
+# Build the tests' own VST3 plugins into apps/vst-host/build/test (macOS). They are never installed.
+[group('build')]
+vst-test-plugins: vst-sdk
+    bash apps/vst-host/test/build.sh
+
+# Only this app's crate: the folder Cargo keeps intermediate files in may be shared with other projects.
 # Remove build output.
 [group('housekeeping')]
 clean:
-    rm -rf apps/web/dist apps/desktop/dist apps/cli/dist packages/*/dist build release .e2e-results .e2e-soak
+    cd {{ tauri }} && cargo clean -p chordinal
+    rm -rf apps/web/dist {{ tauri }}/target apps/cli/dist packages/*/dist build release .e2e-results .e2e-soak
     find . -name '*.tsbuildinfo' -not -path '*/node_modules/*' -delete
 
 # Remove build output and every node_modules (run `just setup` after).
@@ -220,23 +240,25 @@ clean-all: clean
 # Install on first use: every recipe that runs code depends on this, so a fresh clone needs no `just setup`.
 [private]
 _deps:
-    @[ -d node_modules/preact ] && [ -d node_modules/esbuild ] && [ -d node_modules/electron ] && [ -d node_modules/typescript ] || pnpm install
-    @[ -f node_modules/electron/path.txt ] || node node_modules/electron/install.js
+    @[ -d node_modules/preact ] && [ -d node_modules/esbuild ] && [ -d apps/cli/node_modules/electron ] && [ -d node_modules/typescript ] || pnpm install
+    @[ -f apps/cli/node_modules/electron/path.txt ] || node apps/cli/node_modules/electron/install.js
 
-# The macOS copy of Electron that run-desktop opens, remade when it's missing or older than Electron, the icon or the
-# script that makes it.
+# What a package carries besides the page: GeneralUser GS, and on a Mac the plugin helper.
+[private]
+_package-parts:
+    bash tools/fetch-soundfonts.sh generaluser
+    if [ "$(uname)" = Darwin ]; then just vst-host; fi
+
+# The debug build run-desktop opens: an app in build/dev on macOS, the program alone elsewhere.
 [private]
 _dev-app:
     #!/usr/bin/env bash
     set -euo pipefail
-    [ "$(uname)" = Darwin ] || exit 0
-    plist="{{ dev_app }}/Contents/Info.plist"
-    for f in node_modules/electron/dist/Electron.app/Contents/Info.plist apps/desktop/assets/icon/icon.icns tools/install-app.sh; do
-        if [ ! -f "$plist" ] || [ "$f" -nt "$plist" ]; then
-            bash tools/install-app.sh --dev "$(dirname "{{ dev_app }}")" >/dev/null
-            break
-        fi
-    done
+    if [ "$(uname)" = Darwin ]; then
+        bash tools/install-app.sh --dev "$(dirname "{{ dev_app }}")" >/dev/null
+    else
+        pnpm --filter @chordinal/desktop build:debug
+    fi
 
 # Earlier names, kept so nothing that uses them breaks.
 alias chordinal := run-desktop

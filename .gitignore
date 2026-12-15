@@ -24,6 +24,10 @@ build/
 # release builds; `just package` makes them
 release/
 
+# the desktop app's Rust build output, and the schemas its build writes
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+
 # TypeScript build info
 *.tsbuildinfo
 

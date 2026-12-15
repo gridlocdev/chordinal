@@ -1,15 +1,18 @@
-// Web MIDI input: any connected keyboard, including ones plugged in later.
+// MIDI input: any connected keyboard, including ones plugged in later, through the desktop app or, in a browser, Web MIDI.
 // Listeners get { type: 'noteon' | 'noteoff', key, velocity } or { type: 'cc', controller, value }.
+
+import { nativeBridge } from './native-bridge.ts';
 
 /** a message from a MIDI keyboard: a key down or up, or a controller (the sustain pedal) moved */
 export type MidiMessage =
   | { type: 'noteon' | 'noteoff'; key: number; velocity: number }
   | { type: 'cc'; controller: number; value: number };
 
+const native = nativeBridge()?.midi;
 const listeners = new Set<(m: MidiMessage) => void>();
 
 export const midi = {
-  available: 'requestMIDIAccess' in navigator,
+  available: !!native || 'requestMIDIAccess' in navigator,
   on(fn: (m: MidiMessage) => void): () => boolean {
     listeners.add(fn);
     return () => listeners.delete(fn);
@@ -20,12 +23,18 @@ export const midi = {
    */
   async init(onInputs?: (names: string[]) => void): Promise<boolean> {
     if (!this.available) return false;
+    if (native) {
+      native.onMessage(onMessage);
+      native.onInputs((names) => onInputs?.(names));
+      onInputs?.(await native.inputs());
+      return true;
+    }
     try {
       const access = await navigator.requestMIDIAccess();
       const attach = () => {
         const names: string[] = [];
         access.inputs.forEach((input) => {
-          input.onmidimessage = onMessage;
+          input.onmidimessage = ({ data }) => data && onMessage(data);
           if (input.state !== 'disconnected') names.push(input.name || 'MIDI keyboard');
         });
         onInputs?.(names);
@@ -39,9 +48,8 @@ export const midi = {
   },
 };
 
-function onMessage({ data }: MIDIMessageEvent): void {
-  if (!data) return;
-  const [status = 0, a = 0, b = 0] = data;
+function onMessage(data: ArrayLike<number>): void {
+  const { 0: status = 0, 1: a = 0, 2: b = 0 } = data;
   const type = status & 0xf0;
   const msg: MidiMessage | null =
     type === 0x90 && b > 0

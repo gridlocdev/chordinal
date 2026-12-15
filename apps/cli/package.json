@@ -13,6 +13,7 @@
     "@chordinal/daw": "workspace:*",
     "@chordinal/lib": "workspace:*",
     "@chordinal/perform": "workspace:*",
-    "@chordinal/playback": "workspace:*"
+    "@chordinal/playback": "workspace:*",
+    "electron": "44.9.2"
   }
 }

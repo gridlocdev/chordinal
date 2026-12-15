@@ -284,3 +284,51 @@ test.describe('Audio tracks', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test('a sound going round through a microphone stream arrives as late as a take allows for', async ({
+  page,
+  browserName,
+}) => {
+  await openApp(page);
+  const late = await page.evaluate(async () => {
+    const c = new AudioContext({ latencyHint: 'interactive' });
+    await c.resume();
+    await c.audioWorklet.addModule('mic-worklet.js');
+    const tap = new AudioWorkletNode(c, 'mic-tap', { numberOfOutputs: 0 });
+    const round = c.createMediaStreamDestination();
+    // a stream that is silent may not start
+    const hum = new ConstantSourceNode(c, { offset: 0.01 });
+    hum.connect(round);
+    hum.start();
+    c.createMediaStreamSource(round.stream).connect(tap);
+    const heard: number[] = [];
+    let quiet = 0;
+    tap.port.onmessage = ({ data }: MessageEvent<{ frame: number; samples: Float32Array }>) => {
+      data.samples.forEach((x, i) => {
+        if (x > 0.3 && data.frame + i > quiet) {
+          heard.push((data.frame + i) / c.sampleRate);
+          quiet = data.frame + i + 4800;
+        }
+      });
+    };
+    const click = c.createBuffer(1, 64, c.sampleRate);
+    click.getChannelData(0).fill(0.9);
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    await wait(1500);
+    const sent: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      const at = c.currentTime + 0.1;
+      const s = new AudioBufferSourceNode(c, { buffer: click });
+      s.connect(round);
+      s.start(at);
+      sent.push(at);
+      await wait(300);
+    }
+    await wait(300);
+    const delays = sent.map((at) => heard.find((h) => h >= at)! - at).sort((a, b) => a - b);
+    return delays[3]!;
+  });
+  // mic.ts adds the difference between the two to a take's latency
+  const usual = browserName === 'webkit' ? 0.05 : 0.02;
+  expect(Math.abs(late - usual), `${late} s`).toBeLessThan(0.012);
+});

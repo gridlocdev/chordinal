@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
 
-/** Packages are used through their entry points, never through their other source files. `@chordinal/ui/native-bridge` is the desktop bridge's interface, which the preload imports as types alone. */
+/** Packages are used through their entry points, never through their other source files. `@chordinal/ui/native-bridge` is the desktop bridge's interface. */
 const DEEP_IMPORTS = {
   regex: '^(@chordinal/[^/]+/(?!components$|ui\\.css$|mic-worklet\\.js$|native-bridge$)|(\\.\\./)+packages/)',
   message: "Import from the package's entry point (@chordinal/daw, @chordinal/ui, …), not from its files.",
@@ -25,7 +25,7 @@ const APP_PATHS = { regex: '^(\\.\\./)+(apps/)?(web|desktop)/', message: 'The CL
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/out/**', '**/release/**', 'build/**', 'export/**', 'reference/**', 'scratch/**', 'apps/vst-host/vst3sdk/**', 'apps/vst-host/build/**', '.ab/**', '.e2e-results/**', '**/node_modules/**'],
+    ignores: ['**/dist/**', '**/out/**', '**/release/**', 'build/**', 'export/**', 'reference/**', 'scratch/**', 'apps/desktop/src-tauri/target/**', 'apps/desktop/src-tauri/gen/**', 'apps/vst-host/vst3sdk/**', 'apps/vst-host/build/**', '.ab/**', '.e2e-results/**', '**/node_modules/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -47,6 +47,11 @@ export default tseslint.config(
     // an AudioWorklet runs in its own scope
     files: ['packages/playback/src/mic-worklet.js'],
     languageOptions: { globals: { ...globals.audioWorklet } },
+  },
+  {
+    // put into the page by the desktop app, which fills in its values (apps/desktop/src-tauri/src/window.rs)
+    files: ['apps/desktop/src-tauri/src/*.js'],
+    languageOptions: { globals: { __HOST__: 'readonly', __BEEPS__: 'readonly' } },
   },
   {
     files: ['**/*.cjs'],

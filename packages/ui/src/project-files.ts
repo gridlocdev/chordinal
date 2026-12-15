@@ -6,9 +6,11 @@ import { decodeSample, type SampleReader } from '@chordinal/playback';
 import { notify, projectName } from './store.ts';
 import { errorText } from './errors.ts';
 import { place } from './place.ts';
+import { forgetFiles, keepFile } from './unsaved-work.ts';
 
 /** what a folder of the project store offers */
 export interface FolderAccess {
+  folder: 'samples' | 'audio';
   /** what the files are called in a notice: "samples", "audio files" */
   what: string;
   read(name: string, file: string): Promise<ArrayBuffer>;
@@ -25,6 +27,8 @@ export interface ProjectFiles {
   decoded(file: string): AudioBuffer | null | undefined;
   forgetUnsaved(): void;
   writeUnsaved(name: string): Promise<void>;
+  /** puts back the files of a project whose work wasn't saved, into its folder when it has one */
+  restore(files: ReadonlyMap<string, Uint8Array>, name: string): Promise<void>;
 }
 
 /** a name the store keeps: the dropped file's, with anything outside letters, digits, spaces, dots and dashes made a dash */
@@ -50,6 +54,16 @@ export function projectFiles(folder: FolderAccess): ProjectFiles {
     );
   };
 
+  const writeUnsaved = async (name: string): Promise<void> => {
+    try {
+      for (const [file, bytes] of unsaved) await folder.write(name, file, bytes);
+      unsaved.clear();
+      forgetFiles(folder.folder);
+    } catch (e) {
+      notify(`Saved ${place.where(name)}, but couldn't keep its ${folder.what}: ${errorText(e)}`, 'error');
+    }
+  };
+
   return {
     /** keeps a file's bytes with the project and resolves to the name it's under: the dropped name, or the same
      * name with a number when another file has it */
@@ -66,7 +80,10 @@ export function projectFiles(folder: FolderAccess): ProjectFiles {
         if (there && same(there, bytes)) return file;
         if (there) continue;
         if (name) await folder.write(name, file, bytes);
-        else unsaved.set(file, bytes);
+        else {
+          unsaved.set(file, bytes);
+          keepFile(folder.folder, file, bytes);
+        }
         decoding.delete(`${name}\n${file}`);
         done.delete(`${name}\n${file}`);
         return file;
@@ -87,14 +104,17 @@ export function projectFiles(folder: FolderAccess): ProjectFiles {
       return audio;
     },
     decoded: (file) => done.get(`${projectName.value}\n${file}`),
-    forgetUnsaved: () => unsaved.clear(),
-    async writeUnsaved(name) {
-      try {
-        for (const [file, bytes] of unsaved) await folder.write(name, file, bytes);
-        unsaved.clear();
-      } catch (e) {
-        notify(`Saved ${place.where(name)}, but couldn't keep its ${folder.what}: ${errorText(e)}`, 'error');
+    forgetUnsaved() {
+      unsaved.clear();
+      forgetFiles(folder.folder);
+    },
+    writeUnsaved,
+    async restore(files, name) {
+      for (const [file, bytes] of files) {
+        unsaved.set(file, bytes);
+        keepFile(folder.folder, file, bytes);
       }
+      if (name) await writeUnsaved(name);
     },
   };
 }

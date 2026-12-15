@@ -1,7 +1,6 @@
-// The desktop app's one bridge to the page: `window.chordinalNative`, set by apps/desktop/src/preload.ts. The page
-// reaches it only through `nativeBridge()`; in a browser there is none, and each caller falls back (IndexedDB for
-// projects and settings, no native menus, downloads instead of save dialogs). The preload checks itself against this
-// interface, so the two can't drift.
+// The desktop app's one bridge to the page: `window.chordinalNative`, set by apps/desktop/src-tauri/src/bridge.js.
+// The page reaches it only through `nativeBridge()`; in a browser there is none, and each caller falls back (IndexedDB for
+// projects and settings, no native menus, downloads instead of save dialogs, Web MIDI).
 
 /** a project as read from disk, with the version a save must pass */
 export interface NativeStored {
@@ -128,6 +127,35 @@ export interface ChordinalNative {
     /** told of a plugin's notices: a setting moved in its window, its state changed, its window closed, it stopped */
     onNotice(fn: (id: string, type: number, body: Uint8Array) => void): void;
   };
+  /** MIDI keyboards, which the desktop's web view can't reach itself */
+  midi: {
+    inputs(): Promise<string[]>;
+    /** told the inputs' names whenever one is plugged in or removed */
+    onInputs(fn: (names: string[]) => void): void;
+    /** a key or a controller, as the keyboard sent it: status, then two data bytes */
+    onMessage(fn: (message: [number, number, number]) => void): void;
+  };
+  /** work that isn't saved yet, kept in the app's data folder until it is, so a crash doesn't lose it */
+  unsaved: {
+    /** what the last page left, if it ended before its work was saved */
+    left(): Promise<{
+      project: UnsavedProject;
+      /** the project's folder, or '' */
+      folder: string;
+      files: [UnsavedFolder, string][];
+      take: UnsavedTake | null;
+    } | null>;
+    keep(project: UnsavedProject): Promise<void>;
+    drop(): Promise<void>;
+    /** the audio files of a project that has no folder */
+    keepFile(folder: UnsavedFolder, name: string, bytes: Uint8Array): Promise<void>;
+    readFile(folder: UnsavedFolder, name: string): Promise<Uint8Array>;
+    forgetFiles(folder: UnsavedFolder): Promise<void>;
+    startTake(about: UnsavedTake): Promise<void>;
+    addToTake(bytes: Uint8Array): Promise<void>;
+    endTake(): Promise<void>;
+    readTake(): Promise<Uint8Array>;
+  };
   /** the window: whether it has unsaved changes, its close question, and how it's framed */
   window: {
     dirty(on: boolean): void;
@@ -139,6 +167,34 @@ export interface ChordinalNative {
     onFullScreen(fn: (full: boolean) => void): void;
   };
 }
+
+/** a recording under way: what the page needs to make something of its audio after a crash */
+export interface UnsavedTake {
+  /** audio for an audio track, or a melody to read into notes */
+  kind: 'audio' | 'melody';
+  track: string;
+  /** the beat it goes at */
+  start: number;
+  /** the audio time its first sample is at, and the samples' rate */
+  from: number;
+  rate: number;
+  /** a melody's tempo, meter, and its first bar line in seconds into the take */
+  tempo?: number;
+  meter?: string;
+  downbeat?: number;
+}
+
+/** a project with changes that aren't saved: its folder (or ''), its version there and its text, and the notes played on
+ * the keys in the take under way */
+export interface UnsavedProject {
+  dir: string;
+  version: string | null;
+  text: string;
+  played: { beat: number; beats: number; key: number; vel: number }[];
+}
+
+/** the folders of a project not saved yet that hold audio files */
+export type UnsavedFolder = 'samples' | 'audio';
 
 /** the desktop bridge, or undefined in a browser */
 export const nativeBridge = (): ChordinalNative | undefined =>

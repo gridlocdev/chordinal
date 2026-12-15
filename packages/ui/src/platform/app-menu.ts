@@ -1,11 +1,11 @@
-// The native menus: the menu bar and right-click menus, built by the desktop app (apps/desktop/src/menus.ts) from plain items
+// The native menus: the menu bar and right-click menus, built by the desktop app (apps/desktop/src-tauri/src/menu.rs) from plain items
 // handed over through the desktop bridge (native-bridge.ts). An item's action stays here; the desktop app sends back its id when it's picked.
 //
 // An item is '-' (a separator) or { label, run?, accelerator?, shown?, enabled?, checked?, radio?, submenu?, text?,
 // field?, role? }: `accelerator` is a shortcut the menu answers itself (Cmd+S); `shown` is one the page answers (Space), only
 // written beside the label; `text` ('undo', 'copy', …) does the text field's own edit instead while one has focus;
 // `field` leaves the accelerator's key to a text field while one has focus;
-// `role` is one of Electron's built-in items. In the menu bar an item's id is its `id`, so tests can click it.
+// `role` is one of the desktop app's built-in items. In the menu bar an item's id is its `id`, so tests can click it.
 import { nativeBridge } from './native-bridge.ts';
 import type { NativeMenuItem } from './native-bridge.ts';
 const backend = nativeBridge()?.menu;

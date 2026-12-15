@@ -40,7 +40,9 @@ import {
 import { edit, projectShown } from './document.ts';
 import { stop } from './player.ts';
 import { errorText } from './errors.ts';
-import { audioTake, recordAudio } from './audio-recording.ts';
+import { audioTake, finishAudio, recordAudio } from './audio-recording.ts';
+import { takeEnded, takeHeard, takeStarted } from './unsaved-work.ts';
+import type { UnsavedTake } from './platform/native-bridge.ts';
 
 const MELODY = { name: 'Melody', instrument: { bank: 0, program: 73 } }; // a flute
 const VELOCITY = 90;
@@ -241,7 +243,7 @@ function placePlayed(trackId: string, start: number, notes: Note[]): number {
 }
 
 /** keeps a take's audio beside a saved project */
-async function keepAudio(take: MicTake): Promise<string> {
+async function keepAudio(take: Pick<MicTake, 'samples' | 'rate'>): Promise<string> {
   const name = projectName.value;
   if (!name) return '';
   const files = await place.files.takes(name).catch((): string[] => []);
@@ -269,10 +271,12 @@ export async function record(): Promise<void> {
   stop();
   let heard = '';
   try {
-    if (!mic.on)
-      await mic.start((samples, time) => {
-        if (recording.value) takeBlock(recording.value.rec, samples, time);
-      });
+    // also while it's on, for a monitor or after a take on an audio track: its sound comes here from now on
+    await mic.start((samples, time) => {
+      if (!recording.value) return;
+      takeBlock(recording.value.rec, samples, time);
+      takeHeard(samples, time);
+    });
   } catch (e) {
     // a melody can still be played on the keys
     heard = `No microphone: ${errorText(e)}.`;
@@ -296,6 +300,16 @@ export async function record(): Promise<void> {
   const unhear = onPlayed((e) => played.push({ ...e, beat: keyBeat(rec, e.time, takeClock.latency()) }));
   takingKeys.value = true;
   recording.value = { track, start: at, rec, played, unhear, mic: !heard };
+  takeStarted({
+    kind: 'melody',
+    track,
+    start: at,
+    from: rec.start,
+    rate: rec.rate,
+    tempo: rec.tempo,
+    meter: rec.meter,
+    downbeat: rec.origin,
+  });
   const doing = heard ? `${heard} Recording the keys you play…` : 'Recording…';
   notify(doing, 'busy');
   const step = () => {
@@ -328,6 +342,31 @@ function hasAudio(): boolean {
 export async function finish(): Promise<void> {
   const r = recording.value;
   if (!r) return;
+  try {
+    await readTake(r);
+  } finally {
+    takeEnded();
+  }
+}
+
+/** ends the take under way, whichever kind it is, and keeps it: the window is closing */
+export const endTake = (): Promise<void> => (audioTake.value ? finishAudio() : finish());
+
+/** a melody take a crash cut short, read as if it had been stopped there: the notes played on the keys, else its sound */
+export async function placeMelodyTake(
+  take: UnsavedTake,
+  played: Note[],
+  samples: Float32Array<ArrayBuffer>,
+): Promise<void> {
+  const { track, start, rate, tempo, meter = DEFAULT_SIG, downbeat = 0 } = take;
+  if (played.length) beat.value = placePlayed(track, start, played);
+  else if (tempo && samples.length >= rate * (downbeat + 0.5)) {
+    placeAudio(track, start, { samples, rate, tempo, meter, downbeat, label: 'the take' });
+    await keepAudio({ samples, rate });
+  }
+}
+
+async function readTake(r: Take): Promise<void> {
   cancelAnimationFrame(frame);
   recording.value = null;
   takeNotes.value = [];

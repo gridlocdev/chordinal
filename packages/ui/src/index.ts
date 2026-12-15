@@ -110,8 +110,11 @@ export {
   recording,
   sourceOf,
   takesKept,
+  isRecording,
+  endTake,
 } from './recording.ts';
 export type { AudioSource, RecordedKey, Take } from './recording.ts';
+export { recover, startRecovery } from './recovery.ts';
 export {
   accentStep,
   addGridRow,

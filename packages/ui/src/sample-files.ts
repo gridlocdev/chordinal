@@ -9,6 +9,7 @@ import { TOO_BIG } from './store/browser-store.ts';
 export { sampleName } from './project-files.ts';
 
 const samples = projectFiles({
+  folder: 'samples',
   what: 'samples',
   read: (name, file) => place.files.readSample(name, file),
   write: (name, file, bytes) => place.files.writeSample(name, file, bytes),
@@ -28,6 +29,10 @@ export const forgetUnsavedSamples = (): void => samples.forgetUnsaved();
 
 /** writes the samples kept for a project not saved yet into the place it was first saved */
 export const writeUnsavedSamples = (name: string): Promise<void> => samples.writeUnsaved(name);
+
+/** puts back the samples of a project whose work wasn't saved */
+export const restoreSamples = (files: ReadonlyMap<string, Uint8Array>, name: string): Promise<void> =>
+  samples.restore(files, name);
 
 /** reads the open project's samples as audio, each once */
 export const readSample: SampleReader = (file) => samples.read(file);

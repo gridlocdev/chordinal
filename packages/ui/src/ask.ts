@@ -1,4 +1,4 @@
-// Questions put to the user in the window (Electron has no window.prompt): a line of text, yes or no, or one of a few
+// Questions put to the user in the window (the desktop app has no window.prompt): a line of text, yes or no, or one of a few
 // choices. The Ask component shows the one pending.
 import { signal } from '@preact/signals';
 import type { Signal } from '@preact/signals';

@@ -1,4 +1,4 @@
-// The app's saved settings: one JSON object, kept by the desktop app in a file in its data folder (apps/desktop/src/shell.ts,
+// The app's saved settings: one JSON object, kept by the desktop app in a file in its data folder (apps/desktop/src-tauri/src/settings.rs,
 // through the desktop bridge, native-bridge.ts), or in the browser's localStorage when the page runs without the desktop
 // app. Load once at start; save hands over the whole object.
 import { nativeBridge } from './native-bridge.ts';

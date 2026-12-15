@@ -28,15 +28,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # one for each Mac processor: the plugin helper is built for the machine it is built on
           - os: macos-latest
-            platform: --mac
+          - os: macos-15-intel
           - os: windows-latest
-            platform: --win
           - os: ubuntu-latest
-            platform: --linux
     runs-on: ${{ matrix.os }}
-    # a full build takes about 5 minutes; a hang should fail long before GitHub's 6-hour default
-    timeout-minutes: 25
+    # a hang should fail long before GitHub's 6-hour default
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -45,12 +44,20 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Ubuntu 24 blocks the user namespaces Chrome's sandbox needs, so Electron started without Playwright aborts
+      # Ubuntu 24 blocks the user namespaces Chrome's sandbox needs, so the CLI's Electron aborts
       - if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # Electron downloads its binary on first use; fetch it once here, or the tests that start it in parallel race to download it
       - run: node -e "require('electron')"
-        working-directory: apps/desktop
+        working-directory: apps/cli
+      # What Tauri and the MIDI library build on (https://v2.tauri.app/start/prerequisites/#linux).
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev
+      - run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
       - run: node tools/build.mjs
       # these take about 2 minutes; if one hangs (an app left running), stop it here
       - if: runner.os == 'Linux'
@@ -64,16 +71,18 @@ jobs:
         with:
           name: soundfonts
           path: soundfonts/GeneralUser-GS
-      # the Flatpak is built on the freedesktop runtime and Electron base app, installed from Flathub
+      # the Flatpak is built on the GNOME runtime, which has WebKitGTK, installed from Flathub
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-      - run: npx electron-builder ${{ matrix.platform }} --config electron-builder.json --publish never
-        working-directory: apps/desktop
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # the helper that runs VST3 plugins, which are macOS only
+      - if: runner.os == 'macOS'
+        run: |
+          brew install just
+          just vst-host
+      - run: pnpm --filter @chordinal/desktop package
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.os }}

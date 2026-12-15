@@ -1,5 +1,5 @@
-// The desktop app's project store: folders on disk, through the bridge its preload gives the page
-// (apps/desktop/src/preload.ts, `chordinalNative.projects`). The main process checks the version tokens, so two windows or
+// The desktop app's project store: folders on disk, through the bridge it gives the page
+// (`chordinalNative.projects`, apps/desktop/src-tauri/src/bridge.js). The app checks the version tokens, so two windows or
 // another app can't slip a change in between the check and the write; its CONFLICT errors become ConflictErrors here.
 import { ConflictError } from './project-store.ts';
 import type { ProjectStore, Stored, Version } from './project-store.ts';
@@ -19,7 +19,7 @@ export interface FoldersBridge {
   writeAudio(dir: string, file: string, bytes: Uint8Array): Promise<void>;
 }
 
-/** an error from the main process arrives as "Error invoking remote method '…': Error: CONFLICT: …" */
+/** a write refused by the app arrives as "CONFLICT: …" */
 const isConflict = (e: unknown) => e instanceof Error && /\bCONFLICT\b/.test(e.message);
 
 export function nativeStore(bridge: FoldersBridge): ProjectStore {

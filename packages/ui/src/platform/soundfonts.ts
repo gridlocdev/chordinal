@@ -1,5 +1,5 @@
 // The SoundFont libraries on this machine: which are installed, and downloading one. The desktop app checks and
-// downloads them (apps/desktop/src/shell.ts, through the desktop bridge, platform/native-bridge.ts).
+// downloads them (apps/desktop/src-tauri/src/soundfonts.rs, through the desktop bridge, platform/native-bridge.ts).
 import { nativeBridge } from './native-bridge.ts';
 const backend = nativeBridge()?.soundfonts;
 const listeners = new Set<(id: string, loaded: number, total: number) => void>();

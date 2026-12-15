@@ -22,12 +22,6 @@
       "path": "packages/audio/test"
     },
     {
-      "path": "apps/desktop"
-    },
-    {
-      "path": "apps/desktop/test"
-    },
-    {
       "path": "packages/daw"
     },
     {

@@ -12,8 +12,13 @@
 - **More chord symbols.** Roman numerals take 11ths and 13ths (`V11`, `ii11`, `V13`, `Imaj13`) and altered tensions (`V7b9`, `V7#9`, `Imaj7#11`, `V7b13`), and chord names show them.
 - **Convert Audio Again.** Read a clip made from a recording or a dropped audio file into notes again without recording it again: pick another grid (quarter notes up to 16ths and triplets), snap the notes to the key, or change the sensitivity. Find it in the **Track** menu or the clip's right-click menu.
 
+- **MIDI keyboards in the desktop app.** Plug one in and play: the desktop app hears it now, where before only the browser version did.
+- **Plugins in the downloaded app.** On a Mac, the downloaded app now plays VST3 plugins too; before, only a copy run from the source did.
+- **Unsaved work comes back.** A project with unsaved changes, and a recording in progress, are kept about once a second and come back if Chordinal or the Mac stops.
+
 ### Improvements
 
+- **A much smaller desktop app.** Chordinal now uses the system's own web view in place of a copy of Chrome, so the download is a fraction of its size and it takes less memory. Your projects, settings and downloaded sound libraries stay where they are. On a Mac it needs macOS 13.3 or later, and it may ask for the microphone again.
 - **Record audio in any register.** Recording from the microphone, or dropping an audio file on a track, now reads a line from a low voice up to a high flute (about 50 to 4,000 Hz) into notes, not just high ones, and puts back a note read an octave out. **Record Melody** turns up in the command menu for "record audio" too.
 - **Projects are kept in iCloud Drive.** On a Mac with iCloud Drive turned on, new projects are saved in **Chordinal** at the root of iCloud Drive (`~/Library/Mobile Documents/com~apple~CloudDocs/Chordinal`) instead of `Documents/Chordinal`, and the Files tab, Open, Save As and the export dialogs start there. Linux, Windows and a Mac without iCloud Drive keep using `Documents/Chordinal`. Existing projects stay where they are; move the folder yourself if you want them in iCloud Drive.
 - **+ FX** in a mixer strip is now **+ MIDI FX**, so it isn't mixed up with **+ Effect**.
@@ -22,6 +27,8 @@
 ### Bugs fixed
 
 - Dragging the side panel's edge beside an instrument in the list could stop after a few pixels and drag the instrument instead.
+
+- A melody recorded right after an audio track's take, or with **Monitor** on, got no sound.
 
 - A MIDI file's pitch bend came into a project as a `cents` mark that nothing played. It now comes in as the note's detune, so it plays.
 

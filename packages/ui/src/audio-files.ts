@@ -11,6 +11,7 @@ export const AUDIO_TOO_BIG = (mb: number): string =>
 
 /** the project's audio/ folder */
 export const audioFiles = projectFiles({
+  folder: 'audio',
   what: 'audio files',
   read: (name, file) => place.files.readAudio(name, file),
   write: (name, file, bytes) => place.files.writeAudio(name, file, bytes),

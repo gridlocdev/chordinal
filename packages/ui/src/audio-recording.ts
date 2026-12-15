@@ -15,6 +15,7 @@ import { edit } from './document.ts';
 import { play, playingFrom, stop } from './player.ts';
 import { errorText } from './errors.ts';
 import { audioFiles, audioRead } from './audio-files.ts';
+import { takeEnded, takeHeard, takeStarted } from './unsaved-work.ts';
 
 /** a take on an audio track: its track, and where playing started (beat `from` at audio time `at`) */
 export interface AudioTake {
@@ -35,7 +36,10 @@ const TAKE_FILE = 'Take.wav'; // what a take's file is called in the audio/ fold
 let blocks: StampedBlock[] = [];
 let starting = false; // a take is waiting for the mic or the instruments
 const keepBlock = (samples: Float32Array, time: number) => {
-  if (audioTake.value) blocks.push({ samples: samples.slice(), time });
+  if (!audioTake.value) return;
+  const block = { samples: samples.slice(), time };
+  blocks.push(block);
+  takeHeard(block.samples, time);
 };
 
 /** turns the mic on (or keeps it on) with its blocks going to the take; false, with a notice, when there's none */
@@ -63,6 +67,14 @@ export async function recordAudio(trackId: string): Promise<void> {
     if (!started || !playing.value) return;
     blocks = [];
     audioTake.value = { track: trackId, ...started };
+    // the sound of beat `from` left at `at` and comes back through the mic this much later
+    takeStarted({
+      kind: 'audio',
+      track: trackId,
+      start: started.from,
+      from: started.at + mic.latency,
+      rate: mic.rate,
+    });
     notify('Recording…', 'busy');
   } finally {
     starting = false;
@@ -76,9 +88,22 @@ export async function finishAudio(): Promise<void> {
   audioTake.value = null;
   if (playing.value) stop();
   const rate = mic.rate;
-  // the sound of beat `from` left at `at` and came back through the mic this much later
   const samples = takeSamples(blocks, take.at + mic.latency, rate);
   blocks = [];
+  try {
+    await placeAudioTake(take.track, take.from, samples, rate);
+  } finally {
+    takeEnded();
+  }
+}
+
+/** a take put on its track as a clip from beat `start`, its sound kept with the project */
+export async function placeAudioTake(
+  track: string,
+  start: number,
+  samples: Float32Array<ArrayBuffer>,
+  rate: number,
+): Promise<void> {
   if (samples.length < rate * SHORTEST) {
     notify('That take was too short to keep.');
     return;
@@ -88,11 +113,11 @@ export async function finishAudio(): Promise<void> {
     await audioFiles.read(file);
     audioRead.value++;
     edit((p) =>
-      isAudioTrack(p.tracks.find((t) => t.id === take.track) ?? {})
-        ? addAudioClip(p, take.track, { start: take.from, file, seconds: samples.length / rate })
+      isAudioTrack(p.tracks.find((t) => t.id === track) ?? {})
+        ? addAudioClip(p, track, { start, file, seconds: samples.length / rate })
         : p,
     );
-    beat.value = take.from;
+    beat.value = start;
     notify(`Recorded ${file}`);
   } catch (e) {
     notify(`Couldn't keep the take: ${errorText(e)}`, 'error');

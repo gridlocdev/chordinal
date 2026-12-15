@@ -9,6 +9,12 @@ interface MicBlock {
   frame: number;
 }
 
+/** WebKit's engine (Safari, and the desktop app on macOS and Linux). Chrome's and Edge's names hold WebKit too. */
+const WEBKIT = /AppleWebKit\/(?!.*Chrom)/.test(globalThis.navigator?.userAgent ?? '');
+/** seconds a stream's sound reaches the context later in WebKit than in Chromium, which neither says: 50 ms and 20 ms,
+ * as e2e/audio-tracks.spec.ts measures */
+const WEBKIT_STREAM_LATE = 0.03;
+
 let open: { stream: MediaStream; source: MediaStreamAudioSourceNode; tap: AudioWorkletNode } | null = null; // while the mic is on
 
 export const mic = {
@@ -63,7 +69,7 @@ export const mic = {
   },
   /** the delay between a sound scheduled on the context and its echo arriving back in a take, as far as the browser knows */
   get latency(): number {
-    return outputLatency() + baseLatency();
+    return outputLatency() + baseLatency() + (WEBKIT ? WEBKIT_STREAM_LATE : 0);
   },
   /** an audio file (any format the browser plays) as mono samples at the context's rate */
   async decode(bytes: ArrayBuffer): Promise<{ samples: Float32Array; rate: number }> {

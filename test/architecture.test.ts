@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', 'release', 'build', 'fixtures']);
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'out', 'release', 'build', 'target', 'fixtures']);
 const SOURCE = /\.(ts|tsx|mts|cts)$/;
 
 /** the layers: which packages each may import (lowest first) */
@@ -27,7 +27,7 @@ const LAYERS: Record<string, readonly string[]> = {
   playback: ['lib', 'audio', 'daw', 'sketch'],
   ui: ['lib', 'audio', 'daw', 'perform', 'sketch', 'playback'],
   web: ['lib', 'audio', 'daw', 'perform', 'sketch', 'playback', 'ui'],
-  desktop: ['audio', 'ui'],
+  desktop: [],
   cli: ['lib', 'audio', 'daw', 'perform', 'playback'],
 };
 /** the engine: no browser, no Node, no Preact */
@@ -45,8 +45,8 @@ const ENGINE_GLOBALS = new Set([
 ]);
 const NODE_MODULES = new Set(builtinModules);
 
-/** where the desktop bridge's global may be named */
-const BRIDGE_FILES = ['packages/ui/src/platform/native-bridge.ts', 'apps/desktop/src/preload.ts'];
+/** where the desktop bridge's global may be named: the desktop app sets it in apps/desktop/src-tauri/src/bridge.js */
+const BRIDGE_FILES = ['packages/ui/src/platform/native-bridge.ts'];
 /** where projects are reached: the store and the platform's adapters */
 const STORE_DIRS = ['packages/ui/src/store/', 'packages/ui/src/platform/'];
 /** the only listeners for keys on the window: the shortcuts and the piano roll's musical typing */
@@ -189,7 +189,7 @@ interface Break {
 
 const FIXES: Record<string, string> = {
   layers:
-    'A package imports only the packages below it: lib; audio and daw on lib; perform on daw; sketch on daw; playback on audio, daw and sketch; ui on all of them; the web app on all of them; the desktop app on audio (and the bridge types of @chordinal/ui/native-bridge); the CLI on the engine, with playback only in src/page/. Move the code down a layer, or pass it in from above.',
+    'A package imports only the packages below it: lib; audio and daw on lib; perform on daw; sketch on daw; playback on audio, daw and sketch; ui on all of them; the web app on all of them; the desktop app, in Rust, on none of them; the CLI on the engine, with playback only in src/page/. Move the code down a layer, or pass it in from above.',
   'package deps':
     'A package.json lists only the packages its layer may import (see the layers rule). Take the dependency out, or move the code that needs it up a layer.',
   'relative imports':
@@ -197,7 +197,7 @@ const FIXES: Record<string, string> = {
   'pure engine':
     'lib, audio, daw, perform and sketch run anywhere: no node: modules, no Preact, no window, document, navigator, storage, indexedDB, process or AudioContext. Take what the code needs as an argument, or move the code to playback, ui or an app.',
   'desktop bridge':
-    'Only packages/ui/src/platform/native-bridge.ts names the desktop bridge (chordinalNative), and only apps/desktop/src/preload.ts sets it. Call nativeBridge() from native-bridge.ts instead.',
+    'Only packages/ui/src/platform/native-bridge.ts names the desktop bridge (chordinalNative), and only apps/desktop/src-tauri/src/bridge.js sets it. Call nativeBridge() from native-bridge.ts instead.',
   'projects through the store':
     'The UI reaches projects only through the store (packages/ui/src/store/) and the platform adapters (packages/ui/src/platform/): no indexedDB, fetch or nativeBridge().projects elsewhere. Add what you need to the ProjectStore and call that.',
   'key listeners':
@@ -268,12 +268,7 @@ function findBreaks(): Break[] {
       // the layers, for the source (tests may reach further, to set up what they check)
       if (s.isSrc && layer && dep && dep !== s.part) {
         const page = s.path.startsWith('apps/cli/src/page/');
-        const allowed =
-          s.part === 'desktop'
-            ? dep === 'audio' || (dep === 'ui' && imp.spec === '@chordinal/ui/native-bridge' && imp.typeOnly)
-            : s.part === 'cli' && dep === 'playback'
-              ? page
-              : layer.includes(dep);
+        const allowed = s.part === 'cli' && dep === 'playback' ? page : layer.includes(dep);
         if (!allowed) add('layers', s, imp.line, `${s.part} imports ${imp.spec}`);
       }
       // relative imports stay in their own package

@@ -13,6 +13,9 @@ export const LAUNCH = {
 
 const SCREEN = { viewport: { width: 1280, height: 800 } };
 
+/** the checks that drive the desktop app instead of a browser */
+const DESKTOP = /desktop.*\.spec\.ts/;
+
 export default defineConfig({
   testDir: '.',
   workers: 1,
@@ -31,9 +34,15 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], ...SCREEN, launchOptions: LAUNCH } },
+    {
+      name: 'chromium',
+      testIgnore: DESKTOP,
+      use: { ...devices['Desktop Chrome'], ...SCREEN, launchOptions: LAUNCH },
+    },
     // WebKit has no switch for silence: fixtures.ts puts e2e/quiet.js in the page instead
-    { name: 'webkit', use: { ...devices['Desktop Safari'], ...SCREEN } },
+    { name: 'webkit', testIgnore: DESKTOP, use: { ...devices['Desktop Safari'], ...SCREEN } },
+    // the desktop app itself, headless (`just e2e-desktop`)
+    { name: 'desktop', testMatch: DESKTOP },
   ],
   webServer: {
     command: `node ${SERVER_COMMAND.join(' ')}`,

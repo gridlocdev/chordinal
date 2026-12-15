@@ -123,6 +123,23 @@ function show(p: Project, name: string, clean = false): void {
   if (name) setSettings({ project: name });
 }
 
+/** the project's version where it's kept, as read or last written here, or null */
+export const savedVersion = (): Version | null =>
+  session.at === 'saved' || session.at === 'conflict'
+    ? session.version
+    : session.at === 'saving'
+      ? session.expected
+      : null;
+
+/** puts back a project whose changes were never saved, as it was: with them, in the place it's kept in ('' for none) */
+export const openUnsaved = (p: Project, name: string, version: Version | null): Promise<void> =>
+  inTurn(async () => {
+    show(p, name);
+    saved.value = null;
+    if (version !== null) session = step(session, { type: 'opened', version });
+    if (name) place.opened?.(name);
+  });
+
 /** whether the unsaved changes, if any, may go: the app's question (Save, Don't Save or Cancel), or Discard or Cancel */
 export async function discardOk(): Promise<boolean> {
   if (!dirty.value) return true;

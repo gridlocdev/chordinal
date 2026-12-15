@@ -7,7 +7,7 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -16,21 +16,28 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Ubuntu 24 blocks the user namespaces Chrome's sandbox needs, so Electron started without Playwright aborts
+      # Ubuntu 24 blocks the user namespaces Chrome's sandbox needs, so the CLI's Electron aborts
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # Electron downloads its binary on first use; fetch it once here, or the tests that start it in parallel race to download it
       - run: node -e "require('electron')"
-        working-directory: apps/desktop
+        working-directory: apps/cli
+      # What Tauri and the MIDI library build on (https://v2.tauri.app/start/prerequisites/#linux).
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libasound2-dev
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
       - run: npx prettier --check .
       - run: npx eslint .
       - run: npx tsc -b
       - run: node tools/build.mjs
-      # the Electron tests run hidden, but Electron on Linux still needs a display
+      # the CLI's render browser is hidden, but Electron on Linux still needs a display
       - run: xvfb-run -a node --test 'test/**/*.test.js'
         timeout-minutes: 10
       - run: npx vitest run
+      - run: pnpm --filter @chordinal/desktop check
       - run: pnpm exec playwright install --with-deps chromium webkit
-      - run: pnpm exec playwright test -c e2e/playwright.config.ts
+      - run: pnpm exec playwright test -c e2e/playwright.config.ts --project=chromium --project=webkit
       # what a failed e2e test saw (page snapshot, screenshot), to read without running it again
       - if: failure()
         uses: actions/upload-artifact@v4

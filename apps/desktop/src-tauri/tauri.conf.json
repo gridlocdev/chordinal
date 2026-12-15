@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Chordinal",
+  "version": "../package.json",
+  "identifier": "dev.gridloc.chordinal",
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": []
+  },
+  "bundle": {
+    "active": true,
+    "category": "Music",
+    "copyright": "MIT License",
+    "shortDescription": "A small DAW with a sketchpad that turns recorded melodies into notes",
+    "icon": ["../assets/icon/icon.icns", "../assets/icon/icon.ico", "../assets/icon/icon.png"],
+    "targets": ["app", "dmg", "nsis", "deb"],
+    "fileAssociations": [
+      {
+        "ext": ["mid", "midi", "smf"],
+        "name": "MIDI File",
+        "description": "Standard MIDI file",
+        "mimeType": "audio/midi",
+        "role": "Editor",
+        "rank": "Alternate",
+        "contentTypes": ["public.midi-audio"]
+      }
+    ],
+    "macOS": {
+      "entitlements": "Entitlements.plist",
+      "hardenedRuntime": false,
+      "minimumSystemVersion": "13.3",
+      "signingIdentity": "-"
+    },
+    "windows": {
+      "nsis": { "installMode": "both" }
+    }
+  }
+}

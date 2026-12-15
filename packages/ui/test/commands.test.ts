@@ -52,7 +52,7 @@ const key = (code: string, more: Partial<KeyPress> = {}): KeyPress => ({
 });
 const page = { typing: false, native: false };
 
-test('shortcuts are written once: matched, labelled and given to Electron from the same text', () => {
+test('shortcuts are written once: matched, labelled and given to the menu bar from the same text', () => {
   const s = parseShortcut('mod+shift+s');
   assert.equal(formatShortcut(s, true), '⇧⌘S');
   assert.equal(formatShortcut(s, false), 'Ctrl+Shift+S');

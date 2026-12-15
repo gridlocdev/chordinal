@@ -340,11 +340,11 @@ input[type='range']::-moz-range-thumb {
   justify-content: flex-end;
   height: 52px;
   padding: 0 8px 0 84px;
-  -webkit-app-region: drag;
+  --app-region: drag;
 }
 .unified .transport {
   padding-left: 84px;
-  -webkit-app-region: drag;
+  --app-region: drag;
 }
 .unified .app:not(.no-browser) .transport {
   padding-left: 12px;
@@ -357,7 +357,7 @@ input[type='range']::-moz-range-thumb {
   padding-left: 12px;
 }
 .unified :is(button, input, select, textarea, a, label, [role='menu'], [role='dialog'], .lcd) {
-  -webkit-app-region: no-drag;
+  --app-region: no-drag;
 }
 
 /* ── the status bar (PRD §5.6): the notice on the left, what the keys play and the save state on the right ───────── */

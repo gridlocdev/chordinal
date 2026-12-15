@@ -2,6 +2,8 @@ dist
 out
 build
 release
+apps/desktop/src-tauri/target
+apps/desktop/src-tauri/gen
 export
 reference
 scratch

@@ -8,9 +8,13 @@
   "author": "gridlocdev",
   "homepage": "https://github.com/gridlocdev/chordinal",
   "license": "MIT",
-  "main": "dist/chordinal.js",
   "devDependencies": {
-    "@chordinal/audio": "workspace:*",
-    "@chordinal/ui": "workspace:*"
+    "@tauri-apps/cli": "2.13.1"
+  },
+  "scripts": {
+    "tauri": "tauri",
+    "build:debug": "tauri build --debug --no-bundle",
+    "package": "node scripts/package.mjs",
+    "check": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings && cargo test --locked"
   }
 }

@@ -1,0 +1,32 @@
+# The Linux package, made from the files of the .deb Tauri builds (scripts/package.mjs puts it beside this file).
+id: dev.gridloc.chordinal
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: chordinal
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=all # the GPU, and MIDI keyboards (ALSA's sequencer)
+  - --socket=pulseaudio
+  - --share=network
+  - --filesystem=home
+modules:
+  - name: chordinal
+    buildsystem: simple
+    sources:
+      - type: file
+        path: chordinal.deb
+    build-commands:
+      - ar -x chordinal.deb && tar -xf data.tar.gz
+      - install -Dm755 usr/bin/chordinal /app/bin/chordinal
+      - mkdir -p /app/lib && cp -r usr/lib/* /app/lib/
+      - install -Dm644 usr/share/applications/*.desktop /app/share/applications/dev.gridloc.chordinal.desktop
+      - sed -i 's/^Icon=.*/Icon=dev.gridloc.chordinal/' /app/share/applications/dev.gridloc.chordinal.desktop
+      - |
+        for icon in usr/share/icons/hicolor/*/apps/*.png; do
+          size=$(basename "$(dirname "$(dirname "$icon")")")
+          case "$size" in *@2 | 1024x1024) continue ;; esac
+          install -Dm644 "$icon" "/app/share/icons/hicolor/$size/apps/dev.gridloc.chordinal.png"
+        done
