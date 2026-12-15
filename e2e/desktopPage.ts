@@ -106,7 +106,8 @@ export class DesktopPage extends DesktopApp {
     await this.request('answerSave', folder);
     await this.pick('saveAs');
     const saved = `${path.basename(folder)} — Chordinal`;
-    await expect.poll(async () => [await this.title(), await this.status()].join(' / ')).toContain(saved);
+    // The title has the new name, after a dot, before the files are written. The dot goes once they are.
+    await expect.poll(() => this.title(), { timeout: 15_000 }).toBe(saved);
   }
 }
 
