@@ -4,5 +4,28 @@
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>Chordinal listens to the microphone to turn the melodies and chords you record into notes.</string>
+  <!-- tauri.conf.json's fileAssociations, without the public.audio Tauri adds for the MIME type Linux needs: this app
+       opens no other sound files from the Finder. -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>MIDI File</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>mid</string>
+        <string>midi</string>
+        <string>smf</string>
+      </array>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.midi-audio</string>
+      </array>
+    </dict>
+  </array>
 </dict>
 </plist>

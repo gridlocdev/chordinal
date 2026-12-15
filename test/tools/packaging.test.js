@@ -44,6 +44,8 @@ test('the app asks for the microphone, opens MIDI files and is the same app as b
     assert.match(read('apps/desktop/src-tauri/Info.plist'), /NSMicrophoneUsageDescription/);
     assert.match(read('apps/desktop/src-tauri/Entitlements.plist'), /com\.apple\.security\.device\.audio-input/);
     assert.deepEqual(config.bundle.fileAssociations[0].ext, ['mid', 'midi', 'smf']);
+    // on a Mac, Info.plist's own list stands: MIDI files alone, not every sound file
+    assert.match(read('apps/desktop/src-tauri/Info.plist'), /LSItemContentTypes<\/key>\s*<array>\s*<string>public\.midi-audio<\/string>\s*<\/array>/);
 });
 
 test('every version is the same', ()=>
