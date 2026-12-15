@@ -1,14 +1,17 @@
-// Browser scenarios: the browser build (apps/web/dist) served on 127.0.0.1, driven in headless, muted Chromium. Each
-// test starts from a fresh browser profile, so projects (IndexedDB) and settings (localStorage) start empty.
+// Browser scenarios: the browser build (apps/web/dist) served on 127.0.0.1, driven headless and silent in Chromium and
+// in WebKit, the engine of the Mac app's web view and of Safari. Each test starts from a fresh browser profile, so
+// projects (IndexedDB) and settings (localStorage) start empty.
 // Run with `just e2e` (builds the page first).
 import { defineConfig, devices } from '@playwright/test';
 import { BASE_URL, ROOT, SERVER_COMMAND } from './server.ts';
 
-/** Headless and silent: no window, no sound, and audio may start without a click. */
+/** Chromium, headless and silent: no window, no sound, and audio may start without a click. */
 export const LAUNCH = {
   headless: true,
   args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'],
 };
+
+const SCREEN = { viewport: { width: 1280, height: 800 } };
 
 export default defineConfig({
   testDir: '.',
@@ -18,11 +21,8 @@ export default defineConfig({
   reporter: 'list',
   outputDir: '../.e2e-results',
   use: {
-    ...devices['Desktop Chrome'],
     baseURL: BASE_URL,
     headless: true,
-    launchOptions: LAUNCH,
-    viewport: { width: 1280, height: 800 },
     colorScheme: 'light',
     reducedMotion: 'reduce',
     locale: 'en-US',
@@ -30,6 +30,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], ...SCREEN, launchOptions: LAUNCH } },
+    // WebKit has no switch for silence: fixtures.ts puts e2e/quiet.js in the page instead
+    { name: 'webkit', use: { ...devices['Desktop Safari'], ...SCREEN } },
+  ],
   webServer: {
     command: `node ${SERVER_COMMAND.join(' ')}`,
     cwd: ROOT,

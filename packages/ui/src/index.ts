@@ -32,6 +32,8 @@ export {
   syncFocus,
 } from './focus.ts';
 export type { FocusPart } from './focus.ts';
+export { makeControlsTabStops } from './tab-stops.ts';
+export { startPinch } from './pinch.ts';
 export { handleKey } from './keys.ts';
 export { checkLibraries, chooseLibrary, downloadLibrary } from './libraries.ts';
 export {

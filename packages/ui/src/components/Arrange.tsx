@@ -114,11 +114,20 @@ export function Arrange({ actions }: ArrangeProps) {
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
+    let frame = 0;
+    // on the next frame: fitting the project draws the rows again, and a size that changes while sizes are being
+    // reported is an error in WebKit
     const observer = new ResizeObserver(() => {
-      width.value = el.clientWidth - HEAD_W - 12;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        width.value = el.clientWidth - HEAD_W - 12;
+      });
     });
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, []);
   // Cmd/Ctrl + wheel zooms around the pointer
   useEffect(() => {

@@ -78,18 +78,23 @@ export function syncFocus(): () => void {
     later();
   });
   // only when the focused element went away (a row deleted, a dialog closed): Tab past the last control leaves the page
-  // as usual, and isn't pulled back
-  const lost = (e: FocusEvent) => {
-    const gone = e.target;
-    if (!e.relatedTarget && gone instanceof Node)
-      setTimeout(() => {
-        if (!gone.isConnected) later();
-      }, 0);
+  // as usual, and isn't pulled back. Seen from the page's changes, since WebKit sends no focusout for an element that
+  // is removed.
+  let held: EventTarget | null = null;
+  const took = (e: FocusEvent) => {
+    held = e.target;
   };
-  document.addEventListener('focusout', lost);
+  document.addEventListener('focusin', took);
+  const removals = new MutationObserver(() => {
+    if (!(held instanceof Node) || held.isConnected) return;
+    held = null;
+    later();
+  });
+  removals.observe(document.body, { childList: true, subtree: true });
   return () => {
     stopEffect();
-    document.removeEventListener('focusout', lost);
+    document.removeEventListener('focusin', took);
+    removals.disconnect();
     clearTimeout(timer);
   };
 }

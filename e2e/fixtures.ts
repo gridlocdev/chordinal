@@ -1,9 +1,13 @@
 // Shared scenario setup. Every test gets a fresh browser profile from Playwright, so its IndexedDB (the projects) and
 // localStorage (the settings) start empty, and the app starts the way it does on a first run: a new project (PRD §4.2).
 // Nothing a test saves leaks into the next, and nothing here touches the owner's projects or settings.
+import { fileURLToPath } from 'node:url';
 import { expect, test as base, type Page } from '@playwright/test';
 
 export { expect };
+
+/** Silences a page in a browser with no switch for it. */
+const QUIET = fileURLToPath(new URL('quiet.js', import.meta.url));
 
 export const test = base.extend<{ microphone: string[] }>({
   // Every ask for the microphone is refused and noted; a scenario that asked fails. No test records anything.
@@ -29,7 +33,8 @@ export const test = base.extend<{ microphone: string[] }>({
     },
     { auto: true },
   ],
-  page: async ({ page }, use) => {
+  page: async ({ page, browserName }, use) => {
+    if (browserName !== 'chromium') await page.addInitScript({ path: QUIET });
     // A step that hangs fails within a few seconds, naming the step, rather than at the test's own timeout.
     page.setDefaultTimeout(5000);
     await use(page);

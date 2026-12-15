@@ -75,11 +75,13 @@ test.describe('Drums and patterns', () => {
     await page.mouse.move(edge(2.2), y);
     await page.mouse.move(edge(3.4), y);
     await page.mouse.up();
-    // Shift: step 8's end goes where it's dropped, a step and a half
+    // Shift: step 8's end goes where it's dropped, about a step and a half. On a whole pixel, since WebKit gives a
+    // page no finer mouse position
+    const dropped = Math.round(edge(9.5));
     await page.keyboard.down('Shift');
     await page.mouse.move(edge(9), y);
     await page.mouse.down();
-    await page.mouse.move(edge(9.5), y);
+    await page.mouse.move(dropped, y);
     await page.mouse.up();
     await page.keyboard.up('Shift');
     await page.screenshot({ path: test.info().outputPath('long-steps.png') });
@@ -91,7 +93,7 @@ test.describe('Drums and patterns', () => {
     expect(notes.map(([beat, beats]) => [beat, beats])).toEqual([
       [0, 0.5],
       [0.5, 0.25],
-      [2, 0.375],
+      [2, Math.round(((dropped - edge(8)) / step) * 0.25 * 1e4) / 1e4],
     ]);
     expect(errors).toEqual([]);
   });

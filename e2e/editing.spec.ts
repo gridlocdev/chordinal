@@ -200,6 +200,35 @@ test.describe('Editing', () => {
     expect(errors).toEqual([]);
   });
 
+  test("WebKit's own pinch events zoom the roll as the wheel with Ctrl does, and never the page", async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await openApp(page);
+    await trackHeader(page, 'Grand Piano').click();
+    await page.getByRole('tab', { name: 'Piano Roll' }).click();
+    const roll = page.getByTestId('piano-roll');
+    const reset = page.getByRole('button', { name: 'Reset Zoom' });
+    await expect(reset).toBeDisabled();
+    const before = await roll.screenshot();
+
+    // Safari and the Mac app send these three for a pinch over the roll's keyboard; no other browser does
+    const handled = await roll.evaluate((el, x) => {
+      const box = el.getBoundingClientRect();
+      const at = { clientX: box.left + x, clientY: box.top + box.height / 2, altKey: false };
+      return ['gesturestart', 'gesturechange', 'gestureend'].map((type, i) => {
+        const e = new Event(type, { bubbles: true, cancelable: true });
+        Object.assign(e, at, { scale: i === 0 ? 1 : 1.8 });
+        el.dispatchEvent(e);
+        return e.defaultPrevented;
+      });
+    }, GUTTER / 2);
+    expect(handled, 'the page keeps its own size').toEqual([true, true, false]);
+    await expect(reset).toBeEnabled();
+    expect((await roll.screenshot()).equals(before), 'the keys are taller').toBe(false);
+    expect(errors).toEqual([]);
+  });
+
   test("a key pressed on the roll's keyboard or typed lights its row while it sounds", async ({ page }) => {
     const errors = watchErrors(page);
     await openApp(page);

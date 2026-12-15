@@ -18,7 +18,7 @@ const micWorklet: Plugin = {
   },
 };
 
-// `base: './'` keeps every URL relative, so one build serves from Electron's app:// scheme and from any folder on a
+// `base: './'` keeps every URL relative, so one build serves from the desktop app's own scheme and from any folder on a
 // web server. The fixed names (chordinal.js, chordinal.css) are what the desktop app and its tests look for.
 export default defineConfig({
   base: './',
@@ -27,7 +27,7 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: true,
-    target: 'chrome140',
+    target: ['chrome140', 'safari18'],
     modulePreload: false,
     rollupOptions: {
       output: {
