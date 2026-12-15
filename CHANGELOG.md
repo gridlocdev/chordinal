@@ -21,6 +21,8 @@
 
 ### Bugs fixed
 
+- Dragging the side panel's edge beside an instrument in the list could stop after a few pixels and drag the instrument instead.
+
 - A MIDI file's pitch bend came into a project as a `cents` mark that nothing played. It now comes in as the note's detune, so it plays.
 
 - In the **Save changes?** question, Enter pressed **Save** even after Tab or Shift+Tab moved to **Don’t Save** or **Cancel**. It now presses the button you moved to.

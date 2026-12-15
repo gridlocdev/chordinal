@@ -32,7 +32,8 @@ export function SidePanel() {
         <BrowserToggle />
       </div>
       <LibraryBrowser />
-      <div class="edge" onPointerDown={edge} title="Drag to resize" />
+      {/* its press is its own: Chromium would start dragging the list's item behind it */}
+      <div class="edge" onPointerDown={edge} onMouseDown={(e) => e.preventDefault()} title="Drag to resize" />
     </div>
   );
 }
