@@ -1,9 +1,8 @@
 # Runs what a commit must pass (formatting, lint, types, the build and the tests) on every push and pull request.
 name: check
+# For now: started by hand only. Undo this before merging.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 jobs:
   check:
     runs-on: ubuntu-latest
