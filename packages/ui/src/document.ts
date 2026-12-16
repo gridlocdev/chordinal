@@ -143,6 +143,8 @@ export const openUnsaved = (p: Project, name: string, version: Version | null): 
 /** whether the unsaved changes, if any, may go: the app's question (Save, Don't Save or Cancel), or Discard or Cancel */
 export async function discardOk(): Promise<boolean> {
   if (!dirty.value) return true;
+  await turn; // a save already on its way may leave nothing to ask about
+  if (!dirty.value) return true;
   if (!place.askDiscard) return askYes(`Discard the changes to “${project.value.title}”?`, 'Discard', true);
   const answer = await place.askDiscard(project.value.title);
   return answer === 'discard' || (answer === 'save' && (await save()));

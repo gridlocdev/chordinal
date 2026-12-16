@@ -34,6 +34,8 @@
 
 - In the **Save changes?** question, Enter pressed **Save** even after Tab or Shift+Tab moved to **Don’t Save** or **Cancel**. It now presses the button you moved to.
 
+- Quitting, opening or starting a project right after **Save** could ask **Save changes?** about changes the save was already writing, and the question stayed up once it had. Chordinal now waits for the save, and asks only if something is still unsaved.
+
 ## 1.1.0
 
 ### What's new

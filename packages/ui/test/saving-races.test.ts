@@ -3,7 +3,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { emptyProject, writeProject } from '@chordinal/daw';
-import { edit, openProject, save, saveAs } from '../src/document.ts';
+import { discardOk, edit, openProject, save, saveAs } from '../src/document.ts';
 import { setPlace } from '../src/place.ts';
 import { answer, askYes, asking } from '../src/ask.ts';
 import { dirty, projectName } from '../src/store.ts';
@@ -118,4 +118,33 @@ test('a question asked while another shows waits for it, and both get their answ
   answer('');
   assert.deepEqual(await Promise.all([first, second]), [false, true]);
   assert.equal(asking.value, null);
+});
+
+test('leaving while a save is on its way waits for it, and asks only about what it left', async () => {
+  const disk = heldStore(() => null);
+  const question = () => asking.value?.text ?? null;
+  disk.store.change('A', writeProject(emptyProject({ title: 'A' })));
+  assert.equal(await openProject('A'), true);
+  edit((p) => ({ ...p, length: p.length + 1 }));
+  disk.hold();
+  let saving = save();
+  let leaving = discardOk();
+  await settle();
+  assert.equal(question(), null, 'the save may settle it');
+  await disk.let();
+  assert.equal(await saving, true);
+  assert.equal(await leaving, true);
+  assert.equal(question(), null);
+
+  edit((p) => ({ ...p, length: p.length + 1 }));
+  disk.hold();
+  saving = save();
+  await settle();
+  edit((p) => ({ ...p, length: p.length + 1 }));
+  leaving = discardOk();
+  await disk.let();
+  assert.equal(await saving, true);
+  assert.match(question() ?? '', /^Discard the changes to “A”/);
+  answer(null);
+  assert.equal(await leaving, false);
 });
