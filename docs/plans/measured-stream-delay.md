@@ -1,0 +1,10 @@
+# Measuring the microphone stream's delay
+
+A take recorded through the microphone is moved earlier by how late its sound reached the app, so it lines up with what was playing. Part of that delay is the browser's own: a media stream's sound arrives later in WebKit than in Chromium, and neither says by how much. `packages/playback/src/mic.ts` adds a fixed amount for WebKit (`WEBKIT_STREAM_LATE`), taken from the scenario "a sound going round through a microphone stream arrives as late as a take allows for" in `e2e/audio-tracks.spec.ts`.
+
+A fixed amount holds on a Mac, where WebKit measures 50 ms each time and Chromium 20 ms. It doesn't hold in WebKit on Linux, where audio goes through GStreamer: two runs on GitHub's Ubuntu runner measured 38.4 ms (run 50241076881, the same again when re-run) and 11.6 ms (run 50321809183). So a take in the Linux desktop app can land up to about 25 ms off, and the scenario fails on Linux whichever fixed amount `mic.ts` uses. The 18 ms now used on Linux is a guess from the first run.
+
+- [ ] **1. Measure the delay when recording starts.** While the count-in plays, or for about a second before the take if there is none, send a few short clicks through the same stream path the scenario uses (a `MediaStreamAudioDestinationNode` fed back through `createMediaStreamSource` into the mic worklet), and take the median of how late they arrive. Nothing is heard: the clicks never reach the speakers. Use the result in place of `WEBKIT_STREAM_LATE`, in every browser.
+- [ ] **2. Fall back when the measurement fails.** If no click comes back within a set time, or the values spread too widely, use today's fixed amounts and say so in the take's details, so a take is never held up.
+- [ ] **3. Check it.** The scenario checks that a take recorded through the looped-back stream lines up within a few milliseconds of what played, whatever the delay is, in Chromium and WebKit on macOS and Linux. Run it several times on the Linux runner to see the spread.
+- [ ] **4. Try it on a real Linux machine.** A recording in the Linux desktop app, played back against its click track, lines up by ear and on the waveform.
