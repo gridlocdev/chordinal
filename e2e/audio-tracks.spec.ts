@@ -329,6 +329,7 @@ test('a sound going round through a microphone stream arrives as late as a take 
     return delays[3]!;
   });
   // mic.ts adds the difference between the two to a take's latency
-  const usual = browserName === 'webkit' ? 0.05 : 0.02;
+  const webkit = process.platform === 'linux' ? 0.038 : 0.05;
+  const usual = browserName === 'webkit' ? webkit : 0.02;
   expect(Math.abs(late - usual), `${late} s`).toBeLessThan(0.012);
 });

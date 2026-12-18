@@ -9,11 +9,13 @@ interface MicBlock {
   frame: number;
 }
 
+const AGENT = globalThis.navigator?.userAgent ?? '';
 /** WebKit's engine (Safari, and the desktop app on macOS and Linux). Chrome's and Edge's names hold WebKit too. */
-const WEBKIT = /AppleWebKit\/(?!.*Chrom)/.test(globalThis.navigator?.userAgent ?? '');
-/** seconds a stream's sound reaches the context later in WebKit than in Chromium, which neither says: 50 ms and 20 ms,
- * as e2e/audio-tracks.spec.ts measures */
-const WEBKIT_STREAM_LATE = 0.03;
+const WEBKIT = /AppleWebKit\/(?!.*Chrom)/.test(AGENT);
+/** seconds a stream's sound reaches the context later in WebKit than in Chromium, which neither says, as
+ * e2e/audio-tracks.spec.ts measures: 50 ms against 20 ms on macOS, and 38 ms on Linux, where WebKit plays through
+ * GStreamer */
+const WEBKIT_STREAM_LATE = /Linux/.test(AGENT) ? 0.018 : 0.03;
 
 let open: { stream: MediaStream; source: MediaStreamAudioSourceNode; tap: AudioWorkletNode } | null = null; // while the mic is on
 
