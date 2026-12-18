@@ -165,6 +165,7 @@ fn native(app: &AppHandle, op: &str, arg: &str) -> Result<Value, String> {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn on_main_thread(app: &AppHandle, work: impl FnOnce() -> Value + Send + 'static) -> Result<Value, String> {
     let (answer, answered) = std::sync::mpsc::channel();
     let asked = app.run_on_main_thread(move || {
