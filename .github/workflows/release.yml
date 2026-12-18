@@ -78,10 +78,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-      # the helper that runs VST3 plugins, which are macOS only
+      # the helper that runs VST3 plugins, which are macOS only. just comes from Cargo: Homebrew has no Intel builds
+      # any more, so `brew install just` built it and its dependencies (Python too) from source past the time limit
       - if: runner.os == 'macOS'
         run: |
-          brew install just
+          cargo install just --version 1.59.0 --locked
           just vst-host
       - run: pnpm --filter @chordinal/desktop package
       - uses: actions/upload-artifact@v4
