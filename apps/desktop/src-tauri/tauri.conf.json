@@ -28,7 +28,7 @@
     "macOS": {
       "entitlements": "Entitlements.plist",
       "hardenedRuntime": false,
-      "minimumSystemVersion": "13.3",
+      "minimumSystemVersion": "15.4",
       "signingIdentity": "-"
     },
     "windows": {

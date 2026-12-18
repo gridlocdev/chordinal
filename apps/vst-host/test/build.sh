@@ -22,7 +22,7 @@ cat > "$BUNDLE/Contents/Info.plist" <<'PLIST'
   <key>CFBundleVersion</key><string>1.0.0</string>
 </dict></plist>
 PLIST
-clang++ -std=c++20 -arch "$(uname -m)" -mmacosx-version-min=13.3 -O2 -w -DRELEASE=1 -I"$SDK" -bundle \
+clang++ -std=c++20 -arch "$(uname -m)" -mmacosx-version-min=15.4 -O2 -w -DRELEASE=1 -I"$SDK" -bundle \
   test/plugins.cpp \
   "$SDK"/pluginterfaces/base/{coreiids,funknown,ustring,conststringtable}.cpp \
   "$SDK"/base/source/{fobject,baseiids,fdebug,updatehandler,fstring,fbuffer}.cpp "$SDK"/base/thread/source/flock.cpp \

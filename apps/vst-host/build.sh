@@ -9,7 +9,7 @@ SDK=vst3sdk
 OUT=build/$MODE
 mkdir -p "$OUT/obj"
 
-COMMON=(-std=c++23 -arch "$(uname -m)" -mmacosx-version-min=13.3 -I"$SDK" -DRELEASE=1)
+COMMON=(-std=c++23 -arch "$(uname -m)" -mmacosx-version-min=15.4 -I"$SDK" -DRELEASE=1)
 if [ "$MODE" = debug ]; then
   COMMON+=(-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
            -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG)

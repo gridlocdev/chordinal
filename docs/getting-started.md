@@ -11,7 +11,7 @@ Downloads are on the project's GitHub [Releases](https://github.com/gridlocdev/c
 | Windows 10/11 (x64) | `<App>-<version>-win-x64.exe` | Run the installer, then open the app from the Start menu |
 | Linux (x64), any distribution with Flatpak | `<App>-<version>-linux-x86_64.flatpak` | `flatpak install --user <file>.flatpak`, then open it from your apps menu |
 
-A `.zip` of the Mac app is there too, for when you'd rather not use the disk image.
+A `.zip` of the Mac app is there too, for when you'd rather not use the disk image. The Mac app needs macOS 15.4 or later.
 
 On Linux you need Flatpak itself first: most distributions have it, and [flatpak.org/setup](https://flatpak.org/setup/) shows how to add it to the rest. The Flatpaks aren't on Flathub, so they don't update themselves: download newer ones and install them the same way. Chordinal can use the microphone, the network and your home folder, since its projects can be anywhere.
 
@@ -20,9 +20,8 @@ On Linux you need Flatpak itself first: most distributions have it, and [flatpak
 The builds aren't signed with a paid developer certificate yet, so your system may warn you the first time you open it:
 
 - **macOS** won't open the app the first time and says Apple can't check it for malicious software. You only need to get past this once:
-  - **macOS 15 (Sequoia) or later:** after the warning, open **System Settings → Privacy & Security**, scroll down to the message about the app, click **Open Anyway** and confirm with your password or Touch ID.
-  - **macOS 13.3 to 14:** right-click (or Control-click) the app, choose **Open**, then **Open** again.
-  - **Any version**, in Terminal: `xattr -dr com.apple.quarantine "/Applications/Chordinal.app"`, then open the app normally. This also fixes a message saying the app is damaged.
+  - After the warning, open **System Settings → Privacy & Security**, scroll down to the message about the app, click **Open Anyway** and confirm with your password or Touch ID.
+  - Or, in Terminal: `xattr -dr com.apple.quarantine "/Applications/Chordinal.app"`, then open the app normally. This also fixes a message saying the app is damaged.
 - **Windows** SmartScreen may say "Windows protected your PC". Choose **More info**, then **Run anyway**.
 
 ## The microphone
