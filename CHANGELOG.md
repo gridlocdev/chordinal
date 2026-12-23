@@ -40,49 +40,34 @@
 
 ### What's new
 
-- **MIDI effects.** Each mixer strip lists its track's MIDI effects, with **+ FX** to add **Scale**, which moves notes into the project's key, **Chord**, which plays a chord over every note: a fixed shape, or the key's own chord on that note, and **Arpeggiator**, which plays held notes one at a time at a rate that follows the tempo, up, down, up and down, as played or at random, over up to four octaves. Bypass or remove one, and change its settings, in the strip, and **Apply to Notes** writes what it plays into the clips so you can edit those notes. Play, the exports and live playing all go through them, and recording keeps the keys you pressed.
-
-### Bugs fixed
-
-- Letters typed into the piano roll to play notes no longer also run that letter's shortcut in the desktop app on macOS: `A` played a note and opened an automation lane, and `M`, `B`, `C`, `Q` and `R` muted the track, showed the browser, turned on the loop, quantized or recorded. Holding a letter down no longer does it either. Clicking anywhere in the arrangement, such as a track's header, now gives the letters back to their shortcuts; before, only a click on a track's clips did.
-
-## 1.0.0
-
-### Before you update
-
-- Projects open as they are: the project format hasn't changed.
-- Your settings and recent projects are kept: the app keeps its data in the same place.
-- If you built and installed the app from a checkout (`just install-desktop`), run `just install-desktop` again: the app now starts from `apps/desktop/dist/chordinal.js`.
-- Music Generator, the older song player, is gone, and so is composing: Generate Part, New from Melody, `just compose` and the songs moved to Chordinal Melody Composer, a separate project that writes Chordinal projects. Projects it made still open and play the same, Humanize included.
-
-### What's new
-
-- **Command menu.** `⌘K` lists every command with its shortcut; type to find one and press Return to run it. `⌘/` opens the Keyboard Shortcuts window.
-- **Light theme.** Choose Light, Dark or the system's in Settings.
-- **Runs in a browser.** The same page runs without the desktop app and keeps its projects and settings in the browser.
-- **Command line.** `chordinal export` and `render` export projects to MIDI and WAV or MP3, and render a game's soundtrack from project folders with its timing data.
-- **Automation lanes.** Track ▸ Show Automation (`A`) opens a lane under a track for its volume, pan, tone and reverb and delay sends. Click to add points and drag them, double-click to delete one, and right-click for step, linear or exponential curves. Play and the exports follow the lane, and every edit can be undone.
+- **MIDI effects.** Each mixer strip lists its track's MIDI effects. Use **+ FX** to add **Scale**, which moves notes into the project's key, **Chord**, which plays a chord over every note (a fixed shape, or the key's own chord on that note), and **Arpeggiator**, which plays held notes one at a time at a rate that follows the tempo: up, down, up and down, as played or at random, over up to four octaves, with a gate. Bypass or remove an effect and change its settings in the strip. Effects play in the order they're listed, before Humanize; in the desktop app, right-click one to move it up or down. Play, the exports and live playing all go through them, and recording keeps the keys you pressed.
+- **Apply to Notes.** The **↧** button on an effect writes what it plays into the track's clips and removes it, so you can edit those notes in the piano roll. Any note effects that are on above it are written in too, so the track sounds the same.
 
 ### Improvements
 
-- **Convert Audio Again.** Read a clip made from a recording or a dropped audio file into notes again without recording it again: pick another grid (quarter notes up to 16ths and triplets), snap the notes to the key, or change the sensitivity. Find it in the **Track** menu or the clip's right-click menu.
-- **Record audio in any register.** Recording from the microphone, or dropping an audio file on a track, now reads a line from a low voice up to a high flute (about 50 to 4,000 Hz) into notes, not just high ones, and puts back a note read an octave out. **Record Melody** turns up in the command menu for "record audio" too.
-- A status bar along the bottom shows notices, what the letter keys play, the MIDI keyboard and whether the project is saved. On macOS the window has no separate title bar: the browser runs to the top, with the window buttons above it, and the transport row is the rest of the title bar.
-- A new app icon: a chord on one stem with a flag. `just run-desktop` shows it, and the name Chordinal in the menu bar, instead of Electron's.
-- A dropdown under the browser's tabs jumps to an instrument family or a group of projects, so you don't have to scroll.
-- Changing the octave with `Z` or `X` scrolls the piano roll to the keys you're playing.
-- While you record a melody, its notes appear in the piano roll as you play, and when you stop, the playhead goes back to the start of the clip.
-- Recording isn't only for whistling: a melody recorded with no track selected goes on a new track called Melody. `just whistle` is now `just transcribe`.
-- The chord track row above the tracks is gone, and so are Whistle a Chord and picking a stretch for it. A project still keeps its chords: the piano roll shows them and Humanize follows them.
-- Soloing a track turns off any other solo, so you hear the track you soloed last.
-- Saving is safer: a project changed on disk since you opened it asks before it's replaced, and saves and opens never overlap.
-- Questions wait their turn instead of replacing one another.
-- Pattern names lose stray spaces at either end.
+- **Crowded mixer strips scroll.** When the mixer is short, a strip scrolls instead of hiding its buttons.
 
 ### Bugs fixed
 
-- Changing a mixer control to the value it already had added an undo step that did nothing.
-- Splitting a note at its very start could leave a note starting before the beginning of the song.
-- A save that finished after you opened another project could write into the wrong one.
-- In Firefox, sliders and the mixer's faders showed a knob with no track.
-- Undo right after Save As turned the project's name back to Untitled.
+- In the desktop app on macOS, letters typed into the piano roll to play notes no longer also run their shortcuts: `A` played a note and opened an automation lane, and `M`, `B`, `C`, `Q` and `R` muted the track, showed the browser, turned on the loop, quantized or started recording. Holding a letter down no longer does it either.
+- Clicking anywhere in the arrangement, such as a track's header, now gives the letters back to their shortcuts. Before, only a click on a track's clips did.
+
+## 1.0.0
+
+Chordinal is a general-purpose DAW for writing songs by hand: you draw notes in a piano roll and a step grid, mix them with free instruments, and let the Humanize effect play them less like a machine. This is its first release. It used to be called Music Generator, which composed songs for you; Chordinal doesn't compose.
+
+### What's new
+
+- **Write in a piano roll or a step grid.** Draw, move and resize notes and set their velocity, on a grid or free. For drums, click steps on, drag to paint a row and `Shift` click to accent. Everything can be undone.
+- **Arrange clips on tracks.** Move, copy, split and join clips, and change the tempo and meter partway through a song. Make a clip a **pattern** and its copies stay linked, so editing one changes them all.
+- **Put any instrument on any track.** GeneralUser GS comes with the app, and two more free sound libraries download from the **Instruments** tab. Click an instrument to hear it, or drag it onto a track.
+- **Humanize a track.** The effect adds ghost notes, swing, timing and ornaments as the track plays, so every pass round a loop is a little different. The notes you wrote stay as they are.
+- **Mix the song.** Every track has a fader, pan, mute and solo. Soloing a track turns off any other solo.
+- **Automation lanes.** **Track ▸ Show Automation** (`A`) opens a lane under a track for its volume, pan, tone and reverb and delay sends. Click to add points and drag them, double-click to delete one, and right-click for step, linear or exponential curves. Play and the audio exports follow the lane.
+- **Play and record.** Play the selected track on your computer keys or a MIDI keyboard, and press `R` to record a melody. The notes appear in the piano roll as you play. You can also sing, hum or whistle into the microphone, and Chordinal turns the melody into notes you can fix.
+- **Import and export.** Open a MIDI file as a new project, or drop one on a track. Export the project, the loop or the selection as MIDI, or as WAV: the mix, or a file for each track.
+- **Keep projects anywhere.** A project is a folder, saved wherever you choose. If it changed on disk since you opened it, Chordinal asks before replacing it.
+- **Command menu.** `⌘K` (`Ctrl+K` on Windows and Linux) lists every command with its shortcut; type to find one and press Return to run it. `⌘/` (`Ctrl+/`) opens the Keyboard Shortcuts window.
+- **Light and dark themes.** Choose Light, Dark or the system's under **View ▸ Theme**.
+- **Runs in a browser.** Chordinal also works without the desktop app, and keeps its projects and settings in the browser.
+- **Command line.** From a checkout, `just cli export` turns projects into MIDI and WAV, and MP3 if you have ffmpeg. `just cli render` makes a game's soundtrack from project folders, with its timing data.
