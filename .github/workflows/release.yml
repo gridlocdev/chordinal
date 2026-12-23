@@ -1,10 +1,10 @@
 # Builds Chordinal for macOS, Windows and Linux when a v* tag is pushed, and attaches the builds to one draft release.
 name: release
-# For now: started by hand only, and it publishes nothing. It keeps the packages with the run. Undo this before merging.
 on:
-  workflow_dispatch:
+  push:
+    tags: ['v*']
 permissions:
-  contents: read
+  contents: write
 jobs:
   # GeneralUser GS, which comes with the app: downloaded once and kept in the cache, not once per build, so the
   # releases don't load its host each time
@@ -95,7 +95,6 @@ jobs:
             release/*/*.flatpak
           if-no-files-found: error
   release:
-    if: false # nothing is published from this branch
     needs: build
     runs-on: ubuntu-latest
     steps:
